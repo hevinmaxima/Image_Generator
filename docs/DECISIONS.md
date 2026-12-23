@@ -15,7 +15,7 @@ Record material technical decisions here. Each entry should include context, dec
 - **Decision:** Develop on Python 3.14 with a declared range of `>=3.12,<3.15`. Use PySide6, with OpenCV/NumPy/SciPy/scikit-image/Pillow for image processing.
 - **Reason:** Fast iteration, mature computer-vision ecosystem, and practical desktop UI support.
 - **Why not 3.11:** Current NumPy requires Python 3.12 or later, and 3.14 is already installed on the development machine.
-- **Evidence:** The planned stack resolved to prebuilt Windows wheels on 3.11 to 3.14. Only PySide6 and the development tools have been installed and run, and only on 3.14.
+- **Evidence:** The planned stack resolved to prebuilt Windows wheels on 3.11 to 3.14. PySide6, Pillow, NumPy, and the development tools have been installed and run, only on 3.14.
 - **Consequences:** Versions 3.12 and 3.13 are declared but untested. Verify the image-processing packages when they are added. Revisit only if actual constraints justify a change.
 
 ## ADR-003 — Independent generation modes

@@ -1,23 +1,30 @@
-"""Headless tests for the main-window shell."""
+"""Headless tests for the main window."""
+
+from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
+from PIL import Image
+from PySide6.QtWidgets import QFileDialog, QMessageBox
 from pytestqt.qtbot import QtBot
 
+from app.app_controller import AppController
 from ui.main_window import MINIMUM_SIZE, MainWindow
 
 
 @pytest.fixture
-def window(qtbot: QtBot) -> MainWindow:
-    main_window = MainWindow()
+def window(qtbot: QtBot) -> Iterator[MainWindow]:
+    controller = AppController()
+    main_window = MainWindow(controller)
     qtbot.addWidget(main_window)
     with qtbot.waitExposed(main_window):
         main_window.show()
-    return main_window
+    yield main_window
+    controller.shutdown()
 
 
 def test_unimplemented_actions_are_disabled_and_explained(window: MainWindow) -> None:
     for action in (
-        window.open_action,
         window.save_action,
         window.export_action,
         window.reset_action,
@@ -55,3 +62,50 @@ def test_status_message_is_displayed(window: MainWindow) -> None:
     window.show_status("Loading")
     assert window.status_label.text() == "Loading"
     assert window.status_label.isVisible()
+
+
+def _choose(monkeypatch: pytest.MonkeyPatch, path: str) -> None:
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *args: (path, ""))
+
+
+def test_open_action_displays_image_and_details(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    path = tmp_path / ("long name " * 15 + ".png")
+    Image.new("RGB", (60, 30), "red").save(path)
+    _choose(monkeypatch, str(path))
+    window_width = window.width()
+
+    window.open_action.trigger()
+    qtbot.waitUntil(lambda: window.status_label.text() == f"Opened {path.name}")
+
+    details = window.workspace.source_details.text()
+    assert "60 × 30 px" in details
+    assert path.name in details
+    assert window.workspace.source_viewer.image_rect().size().toTuple() == (60, 30)
+    assert window.width() == window_width
+
+
+def test_failed_open_shows_message_and_keeps_current_image(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    good, bad = tmp_path / "good.png", tmp_path / "bad.png"
+    Image.new("RGB", (60, 30)).save(good)
+    bad.write_bytes(b"not an image")
+    _choose(monkeypatch, str(good))
+    window.open_action.trigger()
+    qtbot.waitUntil(lambda: "good.png" in window.workspace.source_details.text())
+
+    _choose(monkeypatch, str(bad))
+    window.open_action.trigger()
+    qtbot.waitUntil(lambda: window.findChild(QMessageBox) is not None)
+
+    assert "bad.png" in window.findChild(QMessageBox).text()
+    assert "could not be opened" in window.status_label.text()
+    assert "good.png" in window.workspace.source_details.text()
+
+
+def test_cancelled_dialog_does_nothing(window: MainWindow, monkeypatch: pytest.MonkeyPatch) -> None:
+    _choose(monkeypatch, "")
+    window.open_action.trigger()
+    assert window.status_label.text() == "Ready"

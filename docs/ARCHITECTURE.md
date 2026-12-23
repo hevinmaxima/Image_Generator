@@ -144,6 +144,7 @@ Core algorithms must not import the UI or application controller. Avoid circular
 
 - Image processing must not block the Qt UI thread.
 - Select a suitable worker mechanism after checking the workload: Qt worker thread, process pool, or another appropriate approach.
+- Image loading uses one worker thread in `AppController`; results return to the UI thread through a queued Qt signal, and results of superseded requests are discarded.
 - Do not pass live QWidget instances into worker code.
 - Define cancellation and error propagation behavior.
 - Keep progress updates thread-safe.

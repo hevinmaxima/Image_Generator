@@ -1,9 +1,13 @@
-"""Main window shell."""
+"""Main window."""
 
-from PySide6.QtCore import QSize, Qt
+from pathlib import Path
+
+from PySide6.QtCore import QSize, Qt, Slot
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QLabel, QMainWindow, QSplitter, QWidget
+from PySide6.QtWidgets import QFileDialog, QLabel, QMainWindow, QMessageBox, QSplitter, QWidget
 
+from app.app_controller import AppController
+from core.models.image_document import ImageDocument
 from ui.panels.settings_panel import SettingsPanel
 from ui.widgets.preview_workspace import PreviewWorkspace
 
@@ -14,8 +18,10 @@ DEFAULT_SIZE = QSize(1200, 760)
 class MainWindow(QMainWindow):
     """Arranges the actions, preview workspace, settings panel, and status area."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, controller: AppController, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._controller = controller
+        self._last_folder = ""
         self.setWindowTitle("LineArt Studio")
         self.setMinimumSize(MINIMUM_SIZE)
         self.resize(DEFAULT_SIZE)
@@ -29,9 +35,47 @@ class MainWindow(QMainWindow):
         self.statusBar().addWidget(self.status_label, 1)
         self.show_status("Ready")
 
+        controller.image_loading.connect(self._on_image_loading)
+        controller.image_loaded.connect(self._on_image_loaded)
+        controller.image_failed.connect(self._on_image_failed)
+
     def show_status(self, message: str) -> None:
         """Show a lasting message in the status area."""
         self.status_label.setText(message)
+
+    @Slot()
+    def _choose_image(self) -> None:
+        patterns = " ".join(f"*{extension}" for extension in self._controller.supported_extensions)
+        file_name, _ = QFileDialog.getOpenFileName(
+            self, "Open Image", self._last_folder, f"Images ({patterns})"
+        )
+        if file_name:
+            path = Path(file_name)
+            self._last_folder = str(path.parent)
+            self._controller.open_image(path)
+
+    @Slot(str)
+    def _on_image_loading(self, name: str) -> None:
+        self.show_status(f"Opening {name}…")
+
+    @Slot(object)
+    def _on_image_loaded(self, document: ImageDocument) -> None:
+        self.workspace.show_source(document)
+        self.show_status(f"Opened {document.source_path.name}")
+
+    @Slot(str)
+    def _on_image_failed(self, message: str) -> None:
+        self.show_status("The image could not be opened")
+        dialog = QMessageBox(
+            QMessageBox.Icon.Warning,
+            "Open Image",
+            message,
+            QMessageBox.StandardButton.Ok,
+            self,
+        )
+        dialog.setTextFormat(Qt.TextFormat.PlainText)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.open()
 
     def _build_central_area(self) -> None:
         splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -45,7 +89,9 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(splitter)
 
     def _build_actions(self) -> None:
-        self.open_action = self._unavailable_action("&Open…", QKeySequence.StandardKey.Open)
+        self.open_action = QAction("&Open Image…", self)
+        self.open_action.setShortcut(QKeySequence(QKeySequence.StandardKey.Open))
+        self.open_action.triggered.connect(self._choose_image)
         self.save_action = self._unavailable_action("&Save Project", QKeySequence.StandardKey.Save)
         self.export_action = self._unavailable_action("&Export…")
         self.reset_action = self._unavailable_action("&Reset")
