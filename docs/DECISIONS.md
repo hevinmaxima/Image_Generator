@@ -81,3 +81,12 @@ Record material technical decisions here. Each entry should include context, dec
 - **Reason:** Outlines are the lines that make a subject recognizable. Merging junction pixels keeps a plain crossing at degree four; otherwise it often becomes two odd junctions, which would mislead route planning.
 - **Alternatives:** Skeletons of threshold masks follow the middle of dark areas instead of their outlines. scikit-image offers thinning but adds several dependencies for one function; the headless OpenCV build has none. Zhang-Suen thinning can erase small shapes.
 - **Consequences:** Thinning provably keeps connections and holes, and tests check this. Merging can absorb holes of about one pixel inside a junction.
+
+## ADR-011 — Route planning for the single-line engine
+
+- **Status:** Accepted as a first version
+- **Date:** 2026-12-23
+- **Decision:** Leave out short spurs and small components and report them. Join the remaining components with their cheapest connectors (Boruvka's algorithm). Then repeat lines or bridge gaps until at most two odd nodes remain (a T-join from a spanning tree, improved along cycles). Finally order the lines into an Eulerian trail that passes junctions as straight as possible.
+- **Connector cost:** Length, multiplied up for sharp turns and for areas without a faint edge to follow, plus a fixed cost for attaching anywhere but at a line's end. Retracing costs a quarter of new line, because it adds nothing visible.
+- **Alternatives:** Nearest-neighbor linking ignores parity and direction. Exact minimum-weight matching gives the cheapest repeats but needs a large algorithm or a new dependency.
+- **Consequences:** Routes are complete, continuous, and repeatable, but not optimal. On 150 small random graphs, the extra lines were optimal in 55 % of cases and cost 20 % more than the optimum on average. Connecting components and fixing parity are solved one after the other, which can also miss better combinations.

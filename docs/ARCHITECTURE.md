@@ -109,7 +109,7 @@ The exact typing/signature should be selected during implementation and document
 
 `SingleLineEngine`
 - Graph construction, route planning, connector selection, smoothing, and continuity-specific validation input.
-- Implemented so far: `skeleton_graph.py`, which turns thinned outlines into nodes, edges, and components. It never adds connections that are not in the image.
+- Implemented so far: `skeleton_graph.py`, which turns thinned outlines into nodes, edges, and components. It never adds connections that are not in the image. `route_planner.py` turns the graph into a `RoutePlan`: one ordered trajectory whose sections are marked as drawn, retraced, or added connector. It uses `connectors.py` (cost of new lines), `parity.py` (which lines to repeat or add), and `trail.py` (drawing order).
 
 `MultiLineEngine`
 - Contours, flow lines, shading strokes, and multi-path composition.

@@ -64,6 +64,12 @@ To inspect the line graph that single-line planning will use, run this command. 
 uv run python -m tools.inspect_graph "C:\path\to\photo.jpg"
 ```
 
+To plan a single continuous route and see where connections were added, run this command. It saves `exports/route/<photo name>/route.png`:
+
+```powershell
+uv run python -m tools.inspect_route "C:\path\to\photo.jpg"
+```
+
 ## Getting started with Claude
 
 1. Create or open a project folder named `LineArtStudio`.

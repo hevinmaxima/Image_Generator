@@ -11,6 +11,7 @@ from functools import cached_property
 import numpy as np
 from numpy.typing import NDArray
 
+from core.geometry.disjoint_sets import DisjointSets
 from core.image.pixel_chains import pixel_neighbors, split_at_junctions
 from core.models.line_art import Point
 
@@ -78,7 +79,7 @@ class SkeletonGraph:
     @cached_property
     def components(self) -> tuple[Component, ...]:
         """All components, by decreasing number of edges and then by first node."""
-        groups = _DisjointSets(len(self.nodes))
+        groups = DisjointSets(len(self.nodes))
         for edge in self.edges:
             groups.join(edge.start, edge.end)
         nodes: dict[int, list[int]] = {}
@@ -109,7 +110,7 @@ def build_skeleton_graph(skeleton: NDArray[np.uint8]) -> SkeletonGraph:
 
     special = [pixel for pixel, adjacent in neighbors.items() if len(adjacent) != 2]
     index_of = {pixel: index for index, pixel in enumerate(special)}
-    clusters = _DisjointSets(len(special))
+    clusters = DisjointSets(len(special))
     lines = []
     for chain in chains:
         first, last = chain[0], chain[-1]
@@ -165,20 +166,3 @@ def _to_points(pixels: list[int], stride: int) -> NDArray[np.float64]:
 
 def _point(row: NDArray[np.float64]) -> Point:
     return float(row[0]), float(row[1])
-
-
-class _DisjointSets:
-    """Groups of numbers that can be joined (union-find)."""
-
-    def __init__(self, count: int) -> None:
-        self._parents = list(range(count))
-
-    def find(self, item: int) -> int:
-        while self._parents[item] != item:
-            self._parents[item] = self._parents[self._parents[item]]
-            item = self._parents[item]
-        return item
-
-    def join(self, first: int, second: int) -> None:
-        first, second = sorted((self.find(first), self.find(second)))
-        self._parents[second] = first
