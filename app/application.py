@@ -1,7 +1,9 @@
 """Application startup."""
 
 import logging
+import sys
 from collections.abc import Callable, Sequence
+from types import TracebackType
 
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -25,6 +27,7 @@ def run(argv: Sequence[str], create_window: Callable[[], QWidget]) -> int:
     The window is passed in as a factory so this layer does not depend on the UI package.
     """
     log_path = configure_logging()
+    sys.excepthook = _log_unhandled_exception  # also receives errors raised in Qt slots
     logger.info("Starting %s (log file: %s)", APP_NAME, log_path or "unavailable")
     try:
         application = create_application(argv)
@@ -36,3 +39,12 @@ def run(argv: Sequence[str], create_window: Callable[[], QWidget]) -> int:
     exit_code = application.exec()
     logger.info("Application closed (exit code: %d)", exit_code)
     return exit_code
+
+
+def _log_unhandled_exception(
+    kind: type[BaseException], error: BaseException, traceback: TracebackType | None
+) -> None:
+    if issubclass(kind, KeyboardInterrupt):
+        sys.__excepthook__(kind, error, traceback)
+        return
+    logger.critical("Unhandled error", exc_info=(kind, error, traceback))

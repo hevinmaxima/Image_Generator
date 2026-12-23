@@ -66,6 +66,13 @@ def test_exif_orientation_is_applied(
     assert red.tolist() == [list(red_corner)]
 
 
+def test_damaged_exif_does_not_block_image(tmp_path: Path) -> None:
+    path = tmp_path / "a.webp"
+    Image.new("RGB", (4, 2)).save(path, exif=b"Exif\x00\x00damaged metadata")
+    document = load_image(path)
+    assert (document.width, document.height) == (4, 2)
+
+
 def test_transparency_is_preserved_for_palette_images(tmp_path: Path) -> None:
     image = Image.new("P", (2, 1))
     image.putpalette([255, 0, 0, 0, 255, 0])

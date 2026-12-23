@@ -12,6 +12,7 @@ from ui.widgets.view_transform import ViewTransform
 ZOOM_STEP = 1.25
 _WHEEL_NOTCH = 120
 _SMOOTH_DELAY_MS = 120
+_MAX_OVERSAMPLING = 3  # source samples per output pixel, in each direction
 _SHOW_PIXELS_SCALE = 4  # from this scale, draw sharp pixels instead of blending them
 
 
@@ -208,15 +209,29 @@ class ImageViewer(QWidget):
 
     @Slot()
     def _render_smooth(self) -> None:
-        """Render the visible part of a reduced image in high quality."""
+        """Render the visible part of a reduced image in high quality.
+
+        The image is first sampled at a small multiple of the output size, then averaged. The
+        cost therefore depends on the view size, so huge images do not freeze the window.
+        """
         self._smooth_timer.stop()
         if self._transform is None or self._transform.scale >= 1:
             return
         source = self._visible_source()
         target = self._to_view(source)
-        visible = self._image if source == self._image.rect() else self._image.copy(source)
         size = target.size().toSize().expandedTo(QSize(1, 1))
-        smooth = visible.scaled(
+        oversampling = min(1 / self._transform.scale, _MAX_OVERSAMPLING)
+        samples = QImage(
+            (target.size() * oversampling).toSize().expandedTo(size),
+            QImage.Format.Format_ARGB32_Premultiplied
+            if self._image.hasAlphaChannel()
+            else QImage.Format.Format_RGB32,
+        )
+        painter = QPainter(samples)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+        painter.drawImage(samples.rect(), self._image, source)
+        painter.end()
+        smooth = samples.scaled(
             size,
             Qt.AspectRatioMode.IgnoreAspectRatio,  # the target already has the right shape
             Qt.TransformationMode.SmoothTransformation,

@@ -125,3 +125,11 @@ def test_navigation_without_image_is_ignored(qtbot: QtBot) -> None:
     viewer.reset_view()
     _wheel(viewer, (5, 5), 120)
     assert viewer.transform is None
+
+
+def test_strongly_reduced_image_is_averaged(qtbot: QtBot) -> None:
+    # Fine noise reduced 10 times must look nearly uniform, not like scattered pixels.
+    viewer = _viewer(qtbot, _noise(2000, 2000))
+    shot = _grab(viewer).astype(float)
+    assert shot.mean() == pytest.approx(127.5, abs=3)
+    assert shot.std() < 35  # single samples would give about 74

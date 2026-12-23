@@ -64,3 +64,23 @@ def test_window_creation_failure_is_logged_and_reported(tmp_path: Path) -> None:
     result = _run_python("-c", code, log_root=tmp_path)
     assert result.returncode == 1
     assert "RuntimeError: broken window" in _read_log(tmp_path)
+
+
+def test_unhandled_ui_error_is_logged(tmp_path: Path) -> None:
+    code = (
+        "import sys\n"
+        "from PySide6.QtCore import QTimer\n"
+        "from app.application import run\n"
+        "import main\n"
+        "def fail():\n"
+        "    raise RuntimeError('broken slot')\n"
+        "def create_window():\n"
+        "    window = main.create_window()\n"
+        "    QTimer.singleShot(0, fail)\n"
+        "    QTimer.singleShot(50, window.close)\n"
+        "    return window\n"
+        "sys.exit(run(['test'], create_window))\n"
+    )
+    result = _run_python("-c", code, log_root=tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "RuntimeError: broken slot" in _read_log(tmp_path)

@@ -154,7 +154,7 @@ Core algorithms must not import the UI or application controller. Avoid circular
 
 - Use domain-specific exceptions where they improve clarity.
 - Catch errors at application boundaries and show concise actionable messages.
-- Preserve detailed stack traces in logs.
+- Preserve detailed stack traces in logs. `app.application.run` also logs unhandled errors, including those raised in Qt slots.
 - Never silently fall back from single-line to multi-line output.
 - Never silently skip failed features or exports.
 

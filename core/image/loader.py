@@ -1,5 +1,6 @@
 """Load image files into the internal representation without modifying them."""
 
+import logging
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,8 @@ from core.models.image_document import ImageDocument
 
 SUPPORTED_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 _PILLOW_FORMATS = ("JPEG", "PNG", "WEBP", "BMP")
+
+logger = logging.getLogger(__name__)
 
 
 class ImageLoadError(Exception):
@@ -28,7 +31,8 @@ def load_image(path: Path) -> ImageDocument:
     try:
         with Image.open(path, formats=_PILLOW_FORMATS) as image:
             source_format = image.format or "Unknown"
-            ImageOps.exif_transpose(image, in_place=True)
+            image.load()  # report damaged pixel data before looking at the metadata
+            _apply_orientation(image)
             pixels = _to_pixels(image)
     except FileNotFoundError as error:
         raise ImageLoadError(
@@ -50,6 +54,16 @@ def load_image(path: Path) -> ImageDocument:
         # Pillow raises any of these for truncated or damaged image data.
         raise ImageLoadError(f"“{path.name}” is damaged or incomplete.") from error
     return ImageDocument(pixels=pixels, source_path=path, source_format=source_format)
+
+
+def _apply_orientation(image: Image.Image) -> None:
+    try:
+        ImageOps.exif_transpose(image, in_place=True)
+    except MemoryError:
+        raise
+    except Exception:
+        # Damaged metadata raises many error types and must not block a readable image.
+        logger.warning("Ignoring unreadable EXIF orientation", exc_info=True)
 
 
 def _to_pixels(image: Image.Image) -> np.ndarray:
