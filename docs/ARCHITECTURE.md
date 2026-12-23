@@ -136,6 +136,8 @@ Preferred direction:
 
 `ui -> app -> core interfaces/models -> image/engines/geometry/exporters/storage`
 
+`main.py` is the composition root: it passes the main window to `app.application.run`, so `app` does not import `ui`.
+
 Core algorithms must not import the UI or application controller. Avoid circular imports. If progress reporting is needed, use a small callback/protocol or task event abstraction rather than making engines depend on Qt.
 
 ## 5. Concurrency

@@ -32,8 +32,35 @@ def test_importing_startup_modules_has_no_side_effects(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
-def test_entry_point_starts_qt_and_exits_cleanly(tmp_path: Path) -> None:
-    result = _run_python("main.py", log_root=tmp_path)
+def _read_log(log_root: Path) -> str:
+    return (log_root / "LineArtStudio" / "logs" / "lineart-studio.log").read_text(encoding="utf-8")
+
+
+def test_closing_main_window_ends_process_cleanly(tmp_path: Path) -> None:
+    code = (
+        "import sys\n"
+        "from PySide6.QtCore import QTimer\n"
+        "from app.application import run\n"
+        "from ui.main_window import MainWindow\n"
+        "def create_window():\n"
+        "    window = MainWindow()\n"
+        "    QTimer.singleShot(0, window.close)\n"
+        "    return window\n"
+        "sys.exit(run(['test'], create_window))\n"
+    )
+    result = _run_python("-c", code, log_root=tmp_path)
     assert result.returncode == 0, result.stderr
-    log_file = tmp_path / "LineArtStudio" / "logs" / "lineart-studio.log"
-    assert "Startup check passed" in log_file.read_text(encoding="utf-8")
+    assert "Application closed (exit code: 0)" in _read_log(tmp_path)
+
+
+def test_window_creation_failure_is_logged_and_reported(tmp_path: Path) -> None:
+    code = (
+        "import sys\n"
+        "from app.application import run\n"
+        "def create_window():\n"
+        "    raise RuntimeError('broken window')\n"
+        "sys.exit(run(['test'], create_window))\n"
+    )
+    result = _run_python("-c", code, log_root=tmp_path)
+    assert result.returncode == 1
+    assert "RuntimeError: broken window" in _read_log(tmp_path)

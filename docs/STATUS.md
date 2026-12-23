@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** LineArt Studio  
-**Current phase:** Phase 1 in progress; 1.1 Bootstrap complete  
+**Current phase:** Phase 1 in progress; 1.2 Main window shell complete  
 **Last updated:** 2026-12-23
 
 ## Completed
@@ -11,13 +11,13 @@
 - Development phases and quality/testing requirements documented.
 - Claude prompt sequence prepared.
 - Phase 0 environment audit.
-- Phase 1.1 bootstrap: packaging, lockfile, startup module, logging, and 5 passing tests on Python 3.14.
+- Phase 1.1 bootstrap: packaging, lockfile, startup module, and logging.
+- Phase 1.2 main window shell: menus, toolbar, preview workspace, settings placeholder, and status area, with headless GUI tests. Automated suite: 11 tests passing on Python 3.14.
 
 ## In progress
 - None.
 
 ## Not started
-- PySide6 main window (Phase 1.2).
 - Image import and viewer.
 - Image-processing algorithms.
 - Multi-line engine.
@@ -25,7 +25,8 @@
 - Export and project persistence.
 
 ## Current limitations
-- The application has no window; it checks that Qt starts and then exits.
+- Open, Save Project, Export, and Reset are visible but disabled until implemented. Only Exit works.
+- The status area shows messages only; progress display will be added with processing.
 - Python 3.12 and 3.13 are declared as supported but have not been tested.
 
 ## Known risks
@@ -35,4 +36,4 @@
 - Exact hardware requirements are unknown until representative workloads are benchmarked.
 
 ## Next approved task
-None approved yet. Next in sequence: `prompts/02_MAIN_WINDOW.md`, awaiting user instruction. Do not implement image-generation algorithms yet.
+None approved yet. Next in sequence: `prompts/03_IMAGE_IMPORT_PREVIEW.md`, awaiting user instruction. Do not implement image-generation algorithms yet.

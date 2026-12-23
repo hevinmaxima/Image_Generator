@@ -22,6 +22,8 @@ include = ["app*", "core*", "ui*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Import from the project root, so new packages work without reinstalling the project.
+pythonpath = ["."]
 addopts = "--strict-markers"
 qt_api = "pyside6"
 

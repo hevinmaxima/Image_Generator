@@ -1,9 +1,9 @@
 """Application startup."""
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 from app.logging_config import configure_logging
 
@@ -19,17 +19,20 @@ def create_application(argv: Sequence[str]) -> QApplication:
     return application
 
 
-def run(argv: Sequence[str]) -> int:
-    """Start the application and return a process exit code.
+def run(argv: Sequence[str], create_window: Callable[[], QWidget]) -> int:
+    """Show the main window, run until it closes, and return a process exit code.
 
-    There is no main window yet, so this checks that Qt starts and then exits.
+    The window is passed in as a factory so this layer does not depend on the UI package.
     """
     log_path = configure_logging()
     logger.info("Starting %s (log file: %s)", APP_NAME, log_path or "unavailable")
     try:
-        create_application(argv)
+        application = create_application(argv)
+        window = create_window()
+        window.show()
     except Exception:
         logger.exception("Application startup failed")
         return 1
-    logger.info("Startup check passed; the main window is not implemented yet. Exiting.")
-    return 0
+    exit_code = application.exec()
+    logger.info("Application closed (exit code: %d)", exit_code)
+    return exit_code

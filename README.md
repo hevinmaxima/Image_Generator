@@ -42,7 +42,7 @@ uv sync                  # create .venv and install the locked dependencies
 uv run python main.py    # start the application
 ```
 
-There is no main window yet: the application checks that Qt starts, logs the result, and exits. Logs are written to `%LOCALAPPDATA%\LineArtStudio\logs`.
+The main window is currently a shell: opening images, saving, exporting, and generation are not implemented yet. Logs are written to `%LOCALAPPDATA%\LineArtStudio\logs`.
 
 Development checks:
 
