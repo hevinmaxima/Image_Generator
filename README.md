@@ -42,7 +42,7 @@ uv sync                  # create .venv and install the locked dependencies
 uv run python main.py    # start the application
 ```
 
-You can open and preview JPG, PNG, WebP, and BMP images. Zoom, saving, exporting, and generation are not implemented yet. Logs are written to `%LOCALAPPDATA%\LineArtStudio\logs`.
+You can open JPG, PNG, WebP, and BMP images, zoom with the mouse wheel or View menu, and drag to pan. Saving, exporting, and generation are not implemented yet. Logs are written to `%LOCALAPPDATA%\LineArtStudio\logs`.
 
 Development checks:
 

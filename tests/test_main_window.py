@@ -109,3 +109,34 @@ def test_cancelled_dialog_does_nothing(window: MainWindow, monkeypatch: pytest.M
     _choose(monkeypatch, "")
     window.open_action.trigger()
     assert window.status_label.text() == "Ready"
+
+
+def test_view_actions_follow_viewer_state(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    actions = (
+        window.zoom_in_action,
+        window.zoom_out_action,
+        window.actual_size_action,
+        window.reset_view_action,
+    )
+    assert not any(action.isEnabled() for action in actions)
+    assert window.zoom_label.text() == ""
+
+    path = tmp_path / "a.png"
+    Image.new("RGB", (3000, 2000)).save(path)
+    _choose(monkeypatch, str(path))
+    window.open_action.trigger()
+    qtbot.waitUntil(window.zoom_in_action.isEnabled)
+    fitted = window.zoom_label.text()
+    assert not window.zoom_out_action.isEnabled()
+
+    window.actual_size_action.trigger()
+    assert window.zoom_label.text() == "Zoom: 100%"
+    window.zoom_in_action.trigger()
+    assert window.zoom_label.text() == "Zoom: 125%"
+    window.zoom_out_action.trigger()
+    assert window.zoom_label.text() == "Zoom: 100%"
+    window.reset_view_action.trigger()
+    assert window.zoom_label.text() == fitted
+    assert not window.zoom_out_action.isEnabled()

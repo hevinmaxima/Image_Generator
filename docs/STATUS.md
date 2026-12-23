@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** LineArt Studio  
-**Current phase:** Phase 1 in progress; 1.3 Image import and preview complete  
+**Current phase:** Phase 1 in progress; 1.4 Zoom and pan complete; Phase 1 review pending  
 **Last updated:** 2026-12-23
 
 ## Completed
@@ -13,13 +13,14 @@
 - Phase 0 environment audit.
 - Phase 1.1 bootstrap: packaging, lockfile, startup module, and logging.
 - Phase 1.2 main window shell: menus, toolbar, preview workspace, settings placeholder, and status area, with headless GUI tests.
-- Phase 1.3 image import and preview: background loading, EXIF orientation, 8-bit RGB/RGBA normalization, error messages, and a fitted preview. Automated suite: 44 tests passing on Python 3.14.
+- Phase 1.3 image import and preview: background loading, EXIF orientation, 8-bit RGB/RGBA normalization, error messages, and a fitted preview. Checked manually by the user.
+- Phase 1.4 viewer navigation: fit, actual size, cursor-centered wheel zoom, drag to pan, and reset view. Automated suite: 55 tests passing on Python 3.14.
 
 ## In progress
 - None.
 
 ## Not started
-- Viewer zoom and pan (Phase 1.4).
+- Phase 1 review and gate (Phase 1.5).
 - Image-processing algorithms.
 - Multi-line engine.
 - Single-line engine.
@@ -40,4 +41,4 @@
 - Exact hardware requirements are unknown until representative workloads are benchmarked.
 
 ## Next approved task
-None approved yet. Next in sequence: `prompts/04_ZOOM_PAN.md`, awaiting user instruction. Do not implement image-generation algorithms yet.
+None approved yet. Next in sequence: `prompts/05_PHASE1_REVIEW.md`, awaiting user instruction. Do not implement image-generation algorithms yet.

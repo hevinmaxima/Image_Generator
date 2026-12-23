@@ -1,5 +1,6 @@
 """Main window."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Slot
@@ -33,7 +34,11 @@ class MainWindow(QMainWindow):
 
         self.status_label = QLabel()
         self.statusBar().addWidget(self.status_label, 1)
+        self.zoom_label = QLabel()
+        self.statusBar().addPermanentWidget(self.zoom_label)
         self.show_status("Ready")
+        self.workspace.source_viewer.view_changed.connect(self._update_view_state)
+        self._update_view_state()
 
         controller.image_loading.connect(self._on_image_loading)
         controller.image_loaded.connect(self._on_image_loaded)
@@ -77,6 +82,16 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.open()
 
+    @Slot()
+    def _update_view_state(self) -> None:
+        """Match the zoom display and view actions to the source viewer."""
+        view = self.workspace.source_viewer.transform
+        self.zoom_label.setText("" if view is None else f"Zoom: {view.scale:.0%}")
+        self.zoom_in_action.setEnabled(view is not None and view.can_zoom_in)
+        self.zoom_out_action.setEnabled(view is not None and view.can_zoom_out)
+        self.actual_size_action.setEnabled(view is not None)
+        self.reset_view_action.setEnabled(view is not None)
+
     def _build_central_area(self) -> None:
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.setContentsMargins(8, 8, 8, 8)
@@ -95,6 +110,19 @@ class MainWindow(QMainWindow):
         self.save_action = self._unavailable_action("&Save Project", QKeySequence.StandardKey.Save)
         self.export_action = self._unavailable_action("&Export…")
         self.reset_action = self._unavailable_action("&Reset")
+        viewer = self.workspace.source_viewer
+        self.zoom_in_action = self._view_action("Zoom &In", viewer.zoom_in, "Ctrl++", "Ctrl+=")
+        self.zoom_out_action = self._view_action("Zoom &Out", viewer.zoom_out, "Ctrl+-")
+        self.actual_size_action = self._view_action(
+            "&Actual Size (100%)", viewer.show_actual_size, "Ctrl+1"
+        )
+        self.reset_view_action = self._view_action("&Reset View (Fit)", viewer.reset_view, "Ctrl+0")
+        view_actions = [
+            self.zoom_in_action,
+            self.zoom_out_action,
+            self.actual_size_action,
+            self.reset_view_action,
+        ]
         self.exit_action = QAction("E&xit", self)
         self.exit_action.setShortcut(QKeySequence("Ctrl+Q"))
         self.exit_action.triggered.connect(self.close)
@@ -107,6 +135,7 @@ class MainWindow(QMainWindow):
         edit_menu = self.menuBar().addMenu("&Edit")
         edit_menu.setToolTipsVisible(True)
         edit_menu.addAction(self.reset_action)
+        self.menuBar().addMenu("&View").addActions(view_actions)
 
         toolbar = self.addToolBar("Main toolbar")
         toolbar.setMovable(False)
@@ -114,6 +143,15 @@ class MainWindow(QMainWindow):
         toolbar.addActions(
             [self.open_action, self.save_action, self.export_action, self.reset_action]
         )
+
+        toolbar.addSeparator()
+        toolbar.addActions(view_actions)
+
+    def _view_action(self, text: str, slot: Callable[[], None], *shortcuts: str) -> QAction:
+        action = QAction(text, self)
+        action.setShortcuts([QKeySequence(shortcut) for shortcut in shortcuts])
+        action.triggered.connect(slot)
+        return action
 
     def _unavailable_action(
         self, text: str, shortcut: QKeySequence.StandardKey | None = None
