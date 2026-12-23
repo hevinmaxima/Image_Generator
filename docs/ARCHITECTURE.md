@@ -1,0 +1,177 @@
+# Architecture — LineArt Studio
+
+## 1. Architectural principles
+
+- Modular monolith initially: one desktop application, clear internal modules.
+- UI is a client of application services, not the owner of image algorithms.
+- Engines operate on typed inputs/configuration and return typed results.
+- Geometry is independent of PySide6 widgets and SVG serialization.
+- Keep CPU implementation as the baseline; isolate optional GPU/AI integrations.
+- Prefer simple, explicit interfaces over premature abstraction.
+
+## 2. Proposed source layout
+
+```text
+LineArtStudio/
+├── main.py
+├── pyproject.toml
+├── README.md
+├── CLAUDE.md
+├── app/
+│   ├── application.py
+│   ├── app_controller.py
+│   ├── config.py
+│   ├── logging_config.py
+│   └── events.py
+├── ui/
+│   ├── main_window.py
+│   ├── panels/
+│   ├── widgets/
+│   └── styles/
+├── core/
+│   ├── models/
+│   ├── image/
+│   ├── engines/
+│   │   ├── base_engine.py
+│   │   ├── single_line/
+│   │   └── multi_line/
+│   ├── geometry/
+│   ├── exporters/
+│   └── storage/
+├── tests/
+├── docs/
+└── prompts/
+```
+
+The exact folder structure may evolve as implementation provides evidence. Record material changes in `DECISIONS.md` before broad refactoring.
+
+## 3. Layer responsibilities
+
+### UI (`ui/`)
+- PySide6 windows, panels, dialogs, image viewers, and visual controls.
+- Displays state supplied by application services.
+- Sends user actions to the application controller.
+- Does not import or manipulate engine internals directly.
+
+### Application (`app/`)
+- Coordinates workflows: open image, configure generation, start/cancel jobs, export, save project.
+- Selects the requested engine and calls it through a stable interface.
+- Owns task lifecycle and communicates progress/results/errors to the UI.
+- Avoids embedding computer-vision algorithms.
+
+### Models (`core/models/`)
+Suggested conceptual data contracts:
+
+`ImageDocument`
+- image array or controlled image reference
+- width, height, color mode
+- source path and source metadata
+
+`GenerationConfig`
+- mode (`single_line` or `multi_line`)
+- working resolution
+- detail, density, smoothness, stroke width
+- algorithm-specific settings in validated sub-configurations
+
+`PathData`
+- ordered geometric segments or points
+- closed/open state
+- stroke properties
+- semantic role/layer name
+
+`LineArtResult`
+- canvas dimensions
+- paths/layers
+- generation mode
+- engine/version metadata
+- processing metrics
+- validation report
+
+Prefer immutable or carefully controlled data objects for results. Use NumPy arrays only at image-processing boundaries; avoid passing mutable image arrays through unrelated UI modules.
+
+### Image (`core/image/`)
+- Image loading and normalization.
+- Preprocessing.
+- Feature extraction.
+- Optional segmentation interface.
+- No dependency on UI widgets or exporters.
+
+### Engines (`core/engines/`)
+Common conceptual interface:
+
+`BaseLineArtEngine.generate(image_document, generation_config, progress_callback=None) -> LineArtResult`
+
+The exact typing/signature should be selected during implementation and documented. Engines should be deterministic when their algorithms and random seeds allow it.
+
+`SingleLineEngine`
+- Graph construction, route planning, connector selection, smoothing, and continuity-specific validation input.
+
+`MultiLineEngine`
+- Contours, flow lines, shading strokes, and multi-path composition.
+
+Do not couple the two engines through inheritance beyond a small shared interface. They may share preprocessing and geometry utilities.
+
+### Geometry (`core/geometry/`)
+- Polyline and curve representations.
+- Simplification and resampling.
+- Bezier fitting.
+- Intersections and path metrics.
+- Structural validation.
+- No PySide6 or database dependency.
+
+### Exporters (`core/exporters/`)
+- Convert validated `LineArtResult` geometry into SVG/PNG.
+- Do not regenerate or mutate geometry during export.
+- SVG exporter must enforce mode-specific structural rules.
+- PNG exporter should render from the same vector result so both exports remain consistent.
+
+### Storage (`core/storage/`)
+- SQLite project metadata and settings persistence.
+- File references and project manifests.
+- No UI dependency.
+
+## 4. Dependency direction
+
+Preferred direction:
+
+`ui -> app -> core interfaces/models -> image/engines/geometry/exporters/storage`
+
+Core algorithms must not import the UI or application controller. Avoid circular imports. If progress reporting is needed, use a small callback/protocol or task event abstraction rather than making engines depend on Qt.
+
+## 5. Concurrency
+
+- Image processing must not block the Qt UI thread.
+- Select a suitable worker mechanism after checking the workload: Qt worker thread, process pool, or another appropriate approach.
+- Do not pass live QWidget instances into worker code.
+- Define cancellation and error propagation behavior.
+- Keep progress updates thread-safe.
+- Do not add complicated concurrency before a measurable need exists.
+
+## 6. Error handling and logging
+
+- Use domain-specific exceptions where they improve clarity.
+- Catch errors at application boundaries and show concise actionable messages.
+- Preserve detailed stack traces in logs.
+- Never silently fall back from single-line to multi-line output.
+- Never silently skip failed features or exports.
+
+## 7. Testing boundaries
+
+- Unit-test pure geometry and image-processing functions.
+- Test engine contracts with small synthetic images.
+- Test SVG structure by parsing commands and subpaths.
+- Test application workflows separately from algorithm internals.
+- Add GUI tests only where they provide meaningful coverage and can run reliably in the selected environment.
+
+## 8. Proposed technology choices (provisional)
+
+- Python 3.14 for development; supported range 3.12 to 3.14 (see ADR-002).
+- PySide6 for desktop UI.
+- OpenCV, NumPy, SciPy, scikit-image, Pillow for image processing.
+- Pytest for testing.
+- SVG generation via a maintained Python SVG library or carefully validated direct serialization.
+- CairoSVG or another suitable renderer for PNG export after verifying platform compatibility.
+- Shapely only where its geometry operations are needed; do not add it just because it is listed here.
+- SQLite via Python standard library unless a real need for an ORM appears.
+
+No AI/GPU package is required for Phase 1.

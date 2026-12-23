@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments
+.venv/
+venv/
+env/
+
+# Build/package
+build/
+dist/
+*.egg-info/
+
+# IDE/editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local data and generated output (review before committing intentionally)
+/logs/
+/exports/
+/projects/
+/models/checkpoints/
+*.log
+
+# Private user images: ignored everywhere except project assets and fixtures
+/evaluation_images/
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.bmp
+!/docs/**
+!/tests/**
+!/ui/**
+__pycache__/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini

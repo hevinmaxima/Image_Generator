@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lineart-studio"
+version = "0.1.0"
+description = "Local-first desktop application that converts photographs into editable vector line art."
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+dependencies = ["pyside6>=6.12,<7"]
+
+[dependency-groups]
+dev = ["pytest>=9,<10", "pytest-qt>=4.5,<5", "ruff>=0.17,<0.18"]
+
+[tool.setuptools]
+py-modules = ["main"]
+
+# Listed explicitly: setuptools cannot auto-discover several top-level packages.
+[tool.setuptools.packages.find]
+include = ["app*", "core*", "ui*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+qt_api = "pyside6"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

@@ -1,0 +1,67 @@
+# LineArt Studio
+
+LineArt Studio is a local-first desktop application for transforming photographs into editable vector line art.
+
+## Two generation modes
+
+### 1. Single Continuous Line
+Creates one uninterrupted drawing trajectory. The path may cross itself, but the pen must not lift between separate drawing sections. The exported drawing must be one connected path, not several disconnected subpaths hidden inside one SVG element.
+
+### 2. Artistic Multi-Line
+Creates an illustration from multiple independent paths. Candidate techniques include contour drawing, directional flow lines, hatching, and density-based shading.
+
+## Product principles
+- Local processing; no cloud service required for core functionality.
+- SVG is the primary output; PNG is also supported.
+- Good visual results matter more than simply detecting every edge.
+- Classical computer-vision and geometry algorithms come first. AI models are optional later enhancements.
+- The two engines share data models and reusable utilities but have separate generation logic.
+- Implement and verify the application incrementally.
+
+## Documentation map
+
+- `CLAUDE.md` — short, persistent instructions for Claude Code.
+- `docs/PROJECT_SPEC.md` — what the application must do.
+- `docs/ARCHITECTURE.md` — proposed module boundaries and data contracts.
+- `docs/DEVELOPMENT_PLAN.md` — implementation sequence and phase gates.
+- `docs/QUALITY_AND_TESTING.md` — correctness, visual review, and testing requirements.
+- `docs/DECISIONS.md` — technical decisions and trade-offs.
+- `docs/STATUS.md` — current project state and next approved task.
+- `prompts/` — copy-paste prompts to give Claude one step at a time.
+
+## Initial technology direction
+
+The initial implementation is planned around Python 3.14, PySide6, OpenCV, NumPy, SciPy, scikit-image, Pillow, pytest, and SVG tooling. Confirm actual package and Python compatibility when setting up the environment. Avoid installing GPU frameworks or large AI models in the initial foundation.
+
+## Windows setup
+
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.14 (uv downloads it if it is missing). Run from the project root in PowerShell:
+
+```powershell
+uv sync                  # create .venv and install the locked dependencies
+uv run python main.py    # start the application
+```
+
+There is no main window yet: the application checks that Qt starts, logs the result, and exits. Logs are written to `%LOCALAPPDATA%\LineArtStudio\logs`.
+
+Development checks:
+
+```powershell
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+## Getting started with Claude
+
+1. Create or open a project folder named `LineArtStudio`.
+2. Copy the contents of this starter package into that folder.
+3. Open the project root in Claude Code (not just an individual subfolder).
+4. Start with `prompts/00_PROJECT_AUDIT.md`.
+5. Continue with the numbered prompts in order. Send one prompt at a time and review the result before moving on.
+
+If using ordinary Claude Desktop chat rather than Claude Code, attach the documentation files or add them to the project knowledge/context available in that workflow. Do not assume a normal chat session automatically reads local `CLAUDE.md` files.
+
+## Important expectation
+
+A technically continuous path can still look poor because disconnected image features must be joined by visible travel segments. This is a real artistic optimization problem, not something solved by putting multiple paths into one SVG element. The single-line engine must expose continuity and quality trade-offs instead of hiding them.

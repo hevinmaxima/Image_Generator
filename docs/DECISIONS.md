@@ -1,0 +1,48 @@
+# Architecture Decision Record Log
+
+Record material technical decisions here. Each entry should include context, decision, alternatives considered, consequences, and date.
+
+## ADR-001 — Local-first desktop application
+
+- **Status:** Accepted
+- **Decision:** Build a local desktop application; core image processing and exports must not depend on cloud APIs.
+- **Reason:** User requires local control and wants to determine hardware requirements by implementing and profiling algorithms first.
+- **Consequences:** Package dependencies and optional models locally. Clearly identify any optional network access used for downloads or updates.
+
+## ADR-002 — Python and PySide6 as initial stack
+
+- **Status:** Accepted; amended 2026-12-23 (originally Python 3.11, provisional)
+- **Decision:** Develop on Python 3.14 with a declared range of `>=3.12,<3.15`. Use PySide6, with OpenCV/NumPy/SciPy/scikit-image/Pillow for image processing.
+- **Reason:** Fast iteration, mature computer-vision ecosystem, and practical desktop UI support.
+- **Why not 3.11:** Current NumPy requires Python 3.12 or later, and 3.14 is already installed on the development machine.
+- **Evidence:** The planned stack resolved to prebuilt Windows wheels on 3.11 to 3.14. Only PySide6 and the development tools have been installed and run, and only on 3.14.
+- **Consequences:** Versions 3.12 and 3.13 are declared but untested. Verify the image-processing packages when they are added. Revisit only if actual constraints justify a change.
+
+## ADR-003 — Independent generation modes
+
+- **Status:** Accepted
+- **Decision:** Single-line and multi-line generation are separate engines that share models, preprocessing, and geometry utilities where appropriate.
+- **Reason:** Their output constraints and optimization goals are materially different.
+- **Consequences:** Do not force both modes into one algorithm or one complicated inheritance tree.
+
+## ADR-004 — SVG as primary vector output
+
+- **Status:** Accepted
+- **Decision:** Maintain vector geometry as the canonical generated result; export SVG directly and render PNG from the same geometry.
+- **Reason:** SVG is editable and resolution-independent.
+- **Consequences:** Geometry and export layers must remain separate; exporters must not silently alter the source result.
+
+## ADR-005 — Defer AI and GPU dependencies
+
+- **Status:** Accepted for initial milestones
+- **Decision:** Build and benchmark CPU-compatible algorithms before adding large AI models or GPU-only processing.
+- **Reason:** Hardware demand and quality benefit are not yet measured.
+- **Consequences:** Keep extension points, but do not install PyTorch/CUDA/SAM2/SLDgen in Phase 1.
+
+## ADR-006 — uv and setuptools for environment and packaging
+
+- **Status:** Accepted
+- **Date:** 2026-12-23
+- **Decision:** Use uv with bounded dependencies in `pyproject.toml` and exact versions in `uv.lock`. Build with setuptools, listing the `app`, `core`, and `ui` packages explicitly.
+- **Alternatives:** pip with requirements files (no built-in lock); a `src/lineart_studio` package (avoids generic top-level names but departs from the documented layout).
+- **Consequences:** Setup is reproducible with `uv sync`. New top-level packages must be added to `pyproject.toml`. The generic package names are acceptable for an application but not for a published library.
