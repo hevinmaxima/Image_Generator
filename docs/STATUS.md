@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** LineArt Studio  
-**Current phase:** Phase 3 approved; Baseline benchmark approved; quality improvements and line styles implemented, awaiting user review  
+**Current phase:** Phase 3 approved; Baseline benchmark approved; quality improvements approved; Windows package built, awaiting user testing  
 **Last updated:** 2026-12-23
 
 ## Completed
@@ -27,6 +27,7 @@
 - Texture reduction and subject focus for all styles, following the benchmark's first two recommendations. Automated suite: 440 tests passing on Python 3.14.
 - Color edges, and marking the subject by hand. Automated suite: 449 tests passing on Python 3.14.
 - Line styles: thickness, color, and a brush effect with tapered ends, applied immediately and used by exports and projects. Automated suite: 471 tests passing on Python 3.14.
+- Release preparation (Prompt 15): warning about unsaved work, About window, self-test, icon, Windows package, and license notices; see `docs/RELEASE.md`. Automated suite: 481 tests passing on Python 3.14.
 
 ### Export measurements
 Rendering the motorcycle photo as PNG, in processor time: 0.1 to 0.9 s at 1100 px, 0.4 to 1.3 s at 3000 px, and 1.1 to 2.2 s at 10000 px, from single-line to flow lines with brush effect.
@@ -108,7 +109,8 @@ Default settings (detail 30, pieces of at least 5 %) on the same photos, at 451 
 - The evaluation set has only one high-resolution photo, and nobody but the AI assistant has rated the results yet.
 - The subject is estimated without recognizing faces or objects. It can be marked by hand, but only with one rectangular box.
 - Reset is visible but disabled until implemented.
-- There is no warning about unsaved changes when closing or opening something else.
+- The Windows package is not signed and has only been tested on one Windows 10 computer.
+- LineArt Studio has no license of its own yet.
 - A project whose image was moved elsewhere cannot be pointed to the new location inside the application.
 - All lines of a drawing share one color.
 - With the brush effect, SVG lines are filled shapes instead of editable strokes.
@@ -127,4 +129,4 @@ Default settings (detail 30, pieces of at least 5 %) on the same photos, at 451 
 - Exact hardware requirements are unknown until representative workloads are benchmarked.
 
 ## Next approved task
-None approved yet. Next in sequence: `prompts/14_OPTIONAL_AI_RESEARCH.md`, or first the remaining quality improvements recommended in `docs/BENCHMARK.md`, awaiting user instruction.
+None approved yet. Testing of the Windows package by the user comes first. `prompts/14_OPTIONAL_AI_RESEARCH.md` was skipped so far and remains optional.

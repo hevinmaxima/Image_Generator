@@ -26,6 +26,7 @@ Creates an illustration from multiple independent paths. Candidate techniques in
 - `docs/DEVELOPMENT_PLAN.md` — implementation sequence and phase gates.
 - `docs/QUALITY_AND_TESTING.md` — correctness, visual review, and testing requirements.
 - `docs/BENCHMARK.md` — measured speed, quality review, and recommended improvements.
+- `docs/RELEASE.md` — release checklist, requirements, and known limitations.
 - `docs/DECISIONS.md` — technical decisions and trade-offs.
 - `docs/STATUS.md` — current project state and next approved task.
 - `prompts/` — copy-paste prompts to give Claude one step at a time.
@@ -33,6 +34,14 @@ Creates an illustration from multiple independent paths. Candidate techniques in
 ## Initial technology direction
 
 The initial implementation is planned around Python 3.14, PySide6, OpenCV, NumPy, SciPy, scikit-image, Pillow, pytest, and SVG tooling. Confirm actual package and Python compatibility when setting up the environment. Avoid installing GPU frameworks or large AI models in the initial foundation.
+
+## Build the Windows program
+
+This creates `dist/LineArtStudio-<version>-windows-x64.zip`, a program that needs no Python. The ZIP file is only made if the finished program passes its self-test. See `docs/RELEASE.md`.
+
+```powershell
+uv run --group release python release/build.py
+```
 
 ## Windows setup
 

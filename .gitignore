@@ -41,6 +41,7 @@ dist/
 !/docs/**
 !/tests/**
 !/ui/**
+!/app/icon.png
 __pycache__/
 
 # OS

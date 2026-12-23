@@ -53,6 +53,17 @@ def test_closing_main_window_ends_process_cleanly(tmp_path: Path) -> None:
     assert "Application closed (exit code: 0)" in _read_log(tmp_path)
 
 
+def test_application_has_name_version_and_icon(tmp_path: Path) -> None:
+    code = (
+        "from app.application import create_application\n"
+        "application = create_application(['test'])\n"
+        "assert application.applicationVersion()\n"
+        "assert not application.windowIcon().pixmap(32, 32).isNull()\n"
+    )
+    result = _run_python("-c", code, log_root=tmp_path)
+    assert result.returncode == 0, result.stderr
+
+
 def test_window_creation_failure_is_logged_and_reported(tmp_path: Path) -> None:
     code = (
         "import sys\n"

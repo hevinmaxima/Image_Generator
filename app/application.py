@@ -3,13 +3,17 @@
 import logging
 import sys
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from types import TracebackType
 
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QWidget
 
+from app import __version__
 from app.logging_config import configure_logging
 
 APP_NAME = "LineArt Studio"
+_ICON = Path(__file__).with_name("icon.png")
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +22,8 @@ def create_application(argv: Sequence[str]) -> QApplication:
     """Create the Qt application with its metadata."""
     application = QApplication(list(argv))
     application.setApplicationName(APP_NAME)
+    application.setApplicationVersion(__version__)
+    application.setWindowIcon(QIcon(str(_ICON)))
     return application
 
 
@@ -28,7 +34,7 @@ def run(argv: Sequence[str], create_window: Callable[[], QWidget]) -> int:
     """
     log_path = configure_logging()
     sys.excepthook = _log_unhandled_exception  # also receives errors raised in Qt slots
-    logger.info("Starting %s (log file: %s)", APP_NAME, log_path or "unavailable")
+    logger.info("Starting %s %s (log file: %s)", APP_NAME, __version__, log_path or "unavailable")
     try:
         application = create_application(argv)
         window = create_window()

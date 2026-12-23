@@ -68,6 +68,7 @@ class AppController(QObject):
         self._document: ImageDocument | None = None
         self._project: Project | None = None
         self._project_path: Path | None = None
+        self._kept_result: LineArtResult | None = None  # last one saved or exported
         # Emitted on the worker thread; Qt queues it to this object's thread.
         self._task_finished.connect(self._finish_task)
 
@@ -84,6 +85,11 @@ class AppController(QObject):
     @property
     def source_path(self) -> Path | None:
         return None if self._project is None else self._project.source.path
+
+    @property
+    def has_unsaved_drawing(self) -> bool:
+        """Whether the current drawing exists nowhere but in memory."""
+        return self.result is not None and self.result is not self._kept_result
 
     def open_image(self, path: Path) -> None:
         """Start new work with an image. A newer request replaces an older one."""
@@ -156,6 +162,7 @@ class AppController(QObject):
                 record = ExportRecord(path, datetime.now(UTC))
                 exports = (*self._project.exports, record)
                 self._project = replace(self._project, exports=exports)
+                self._kept_result = result
             self.export_finished.emit(path)
 
         self._run(work, finish, f"“{path.name}” could not be exported.")
@@ -184,6 +191,7 @@ class AppController(QObject):
                 return
             if self._project is not None and self._project.id == project.id:
                 self._project_path = path
+                self._kept_result = project.result
             self.project_saved.emit(path)
 
         self._run(work, finish, f"“{path.name}” could not be saved.")
@@ -240,6 +248,7 @@ class AppController(QObject):
         self._document = opened.document
         self._project = opened.project
         self._project_path = opened.path
+        self._kept_result = opened.project.result
         self.project_opened.emit(opened)
 
     def _run[T](

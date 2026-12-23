@@ -1,0 +1,33 @@
+LineArt Studio
+==============
+
+Turns photographs into line art. Everything runs on your computer; nothing is uploaded.
+
+Start
+-----
+1. Extract the complete ZIP file to a folder of your choice.
+2. Open LineArtStudio.exe.
+
+The program is not digitally signed. Windows may therefore show "Windows protected your PC". If
+you trust where you got it from, choose "More info" and then "Run anyway".
+
+First steps
+-----------
+1. Choose Open Image and select a JPG, PNG, WebP, or BMP file.
+2. Choose a mode and a style, and then Generate.
+3. To emphasize a face or an object, choose Mark Subject and drag a box around it in the photo.
+4. Adjust thickness, color, and brush effect under Line look.
+5. Export the drawing as SVG or PNG, or save your work as a project.
+
+A project refers to the photo but does not contain it. Keep both files.
+
+Your files
+----------
+Your photos are never changed. The program writes files only where you choose, and a log to
+%LOCALAPPDATA%\LineArtStudio\logs. To uninstall, delete the program folder and that log folder.
+
+Licenses
+--------
+See THIRD_PARTY_NOTICES.txt and the licenses folder. The program uses Qt and PySide6 under the
+LGPL version 3. You may replace their files in the folder _internal\PySide6 with compatible
+versions.

@@ -286,3 +286,107 @@ def test_line_style_reaches_exports_and_projects(
     other = studios()
     other.open_project()
     assert other.window.settings_panel.line_style() == style
+
+
+# --- unsaved work
+
+
+def _answer(monkeypatch: pytest.MonkeyPatch, answer: QMessageBox.StandardButton) -> list[int]:
+    """Answer the question about unsaved work, and record how often it was asked."""
+    asked: list[int] = []
+
+    def reply(window: MainWindow) -> QMessageBox.StandardButton:
+        asked.append(1)
+        return answer
+
+    monkeypatch.setattr(MainWindow, "_ask_about_unsaved_work", reply)
+    return asked
+
+
+def test_nothing_is_asked_without_unsaved_work(
+    studios: Callable[[], Studio], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked = _answer(monkeypatch, QMessageBox.StandardButton.Cancel)
+    studio = studios()
+    studio.open_image()
+    studio.open_image()  # an image alone is no work
+    studio.generate()
+    studio.save()
+    studio.open_project()
+    assert studio.window.close()
+    assert asked == []
+
+
+def test_exported_drawing_counts_as_kept(
+    studios: Callable[[], Studio], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked = _answer(monkeypatch, QMessageBox.StandardButton.Cancel)
+    studio = studios()
+    studio.open_image()
+    studio.generate()
+    _accept_export(monkeypatch, 0)
+    studio.choose_file("art.svg")
+    studio.window.export_action.trigger()
+    studio.wait_for("Exported")
+    assert studio.window.close()
+    assert asked == []
+
+
+def test_cancel_keeps_window_and_work(
+    studios: Callable[[], Studio], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked = _answer(monkeypatch, QMessageBox.StandardButton.Cancel)
+    studio = studios()
+    studio.open_image()
+    studio.generate()
+    assert not studio.window.close()
+    assert studio.window.isVisible()
+    result = studio.controller.result
+    studio.choose_file("photo.png")
+    studio.window.open_action.trigger()
+    assert studio.controller.result is result
+    assert len(asked) == 2
+
+
+def test_changed_settings_of_a_saved_project_are_unsaved_work(
+    studios: Callable[[], Studio], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked = _answer(monkeypatch, QMessageBox.StandardButton.Discard)
+    studio = studios()
+    studio.open_image()
+    studio.generate()
+    studio.save()
+    studio.window.settings_panel.thickness_slider.setValue(170)
+    assert studio.window.close()
+    assert not studio.window.isVisible()
+    assert asked == [1]
+
+
+def test_save_on_close_writes_the_project_first(
+    studios: Callable[[], Studio], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _answer(monkeypatch, QMessageBox.StandardButton.Save)
+    studio = studios()
+    studio.open_image()
+    studio.generate()
+    studio.choose_file("kept.lineart")
+    studio.window.close()
+    studio.qtbot.waitUntil(lambda: not studio.window.isVisible())
+    assert (tmp_path / "kept.lineart").exists()
+
+
+@pytest.mark.parametrize("name", ["", "missing/folder.lineart"])
+def test_window_stays_open_if_saving_is_cancelled_or_fails(
+    studios: Callable[[], Studio], monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str
+) -> None:
+    _answer(monkeypatch, QMessageBox.StandardButton.Save)
+    studio = studios()
+    studio.open_image()
+    studio.generate()
+    path = str(tmp_path / name) if name else ""
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *args: (path, ""))
+    studio.window.close()
+    if name:
+        assert "could not be saved" in studio.warning()
+    assert studio.window.isVisible()
+    assert studio.controller.has_unsaved_drawing

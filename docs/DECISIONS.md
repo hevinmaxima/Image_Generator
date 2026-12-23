@@ -144,3 +144,12 @@ Record material technical decisions here. Each entry should include context, dec
 - **Single-line mode:** Always uses an even stroke. A filled shape would no longer be one continuous line.
 - **PNG:** All lines are now put together from small filled pieces and disks with corrected sizes. The earlier method made one pass per line width. It became very slow (3.7 s instead of 0.1 s at 900 pixels) when subject focus gave nearly every line its own width.
 - **Consequences:** Project files have version 4. Older projects open with an even black line.
+
+## ADR-018 — Packaging with PyInstaller as a folder
+
+- **Status:** Accepted
+- **Date:** 2026-12-23
+- **Decision:** Package with PyInstaller as a folder in a ZIP file. Depend on PySide6-Essentials instead of PySide6. Include a self-test in the program itself.
+- **Reason:** PyInstaller supports Python 3.14 and Qt. A folder starts faster than a single file and lets users replace the Qt libraries, as the LGPL requires. The full PySide6 contains a web engine and other unused parts; the smaller package saves over 400 MB during development.
+- **Alternatives:** Nuitka compiles to C, which needs a compiler and long builds. An installer would add start menu entries, but needs another tool and does not avoid the warning about unsigned programs.
+- **Consequences:** The program takes about 200 MB, or about 80 MB packed. OpenCV is the largest part.

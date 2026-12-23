@@ -5,8 +5,9 @@ from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Slot
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
 from PySide6.QtWidgets import (
+    QApplication,
     QFileDialog,
     QLabel,
     QMainWindow,
@@ -35,6 +36,9 @@ class MainWindow(QMainWindow):
         super().__init__(parent)
         self._controller = controller
         self._last_folder = ""
+        self._saved_settings: tuple[object, object] | None = None  # None without a saved project
+        self._after_saving: Callable[[], None] | None = None
+        self._may_close = False
         self.setMinimumSize(MINIMUM_SIZE)
         self.resize(DEFAULT_SIZE)
 
@@ -80,6 +84,50 @@ class MainWindow(QMainWindow):
         self.status_label.setText(message)
         self.status_label.setToolTip(message)
 
+    def closeEvent(self, event: QCloseEvent) -> None:
+        if self._may_close or not self._has_unsaved_work():
+            event.accept()
+            return
+        self._protect_work(self._close_now)
+        event.setAccepted(self._may_close)
+
+    def _close_now(self) -> None:
+        self._may_close = True
+        self.close()  # has no effect while the window is already closing
+
+    def _current_settings(self) -> tuple[object, object]:
+        return self.settings_panel.config(), self.settings_panel.line_style()
+
+    def _has_unsaved_work(self) -> bool:
+        """An exported drawing counts as kept. A saved project also has to match its settings."""
+        if self._controller.has_unsaved_drawing:
+            return True
+        return self._saved_settings is not None and self._saved_settings != self._current_settings()
+
+    def _protect_work(self, action: Callable[[], None]) -> None:
+        """Offer to save unsaved work before an action that would lose it."""
+        if not self._has_unsaved_work():
+            action()
+            return
+        answer = self._ask_about_unsaved_work()
+        if answer == QMessageBox.StandardButton.Discard:
+            action()
+        elif answer == QMessageBox.StandardButton.Save:
+            self._after_saving = action  # runs once the file is written, and not on failure
+            if not self._save_project():
+                self._after_saving = None
+
+    def _ask_about_unsaved_work(self) -> QMessageBox.StandardButton:
+        return QMessageBox.question(
+            self,
+            "Unsaved Work",
+            "Your current work has not been saved. Do you want to save it as a project?",
+            QMessageBox.StandardButton.Save
+            | QMessageBox.StandardButton.Discard
+            | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Save,
+        )
+
     @Slot()
     def _choose_image(self) -> None:
         patterns = " ".join(f"*{extension}" for extension in self._controller.supported_extensions)
@@ -89,7 +137,7 @@ class MainWindow(QMainWindow):
         if file_name:
             path = Path(file_name)
             self._last_folder = str(path.parent)
-            self._controller.open_image(path)
+            self._protect_work(lambda: self._controller.open_image(path))
 
     @Slot()
     def _choose_project(self) -> None:
@@ -100,22 +148,25 @@ class MainWindow(QMainWindow):
         if file_name:
             path = Path(file_name)
             self._last_folder = str(path.parent)
-            self._controller.open_project(path)
+            self._protect_work(lambda: self._controller.open_project(path))
 
     @Slot()
-    def _save_project(self) -> None:
+    def _save_project(self) -> bool:
+        """Save, asking for a file name if necessary. Return whether saving has begun."""
         path = self._controller.project_path
         if path is None:
-            self._save_project_as()
-        else:
-            self._save_project_to(path)
+            return self._save_project_as()
+        self._save_project_to(path)
+        return True
 
     @Slot()
-    def _save_project_as(self) -> None:
+    def _save_project_as(self) -> bool:
         extension = self._controller.project_extension
         path = self._ask_save_path("Save Project", "LineArt Studio project", extension)
-        if path is not None:
-            self._save_project_to(path)
+        if path is None:
+            return False
+        self._save_project_to(path)
+        return True
 
     def _save_project_to(self, path: Path) -> None:
         self.show_status(f"Saving {path.name}…")
@@ -185,6 +236,7 @@ class MainWindow(QMainWindow):
         self.settings_panel.set_image_available(opened.document is not None)
         self.settings_panel.set_config(project.settings)
         self.settings_panel.set_line_style(project.style)
+        self._saved_settings = self._current_settings()
         self._update_work_state()
         self.show_status(f"Opened {opened.path.name}")
         if opened.warning:
@@ -197,11 +249,16 @@ class MainWindow(QMainWindow):
 
     @Slot(object)
     def _on_project_saved(self, path: Path) -> None:
+        self._saved_settings = self._current_settings()
         self._update_work_state()
         self.show_status(f"Saved {path}")
+        action, self._after_saving = self._after_saving, None
+        if action is not None:
+            action()
 
     @Slot(str)
     def _on_project_save_failed(self, message: str) -> None:
+        self._after_saving = None
         self.show_status("The project could not be saved")
         self._show_warning("Save Project", message)
 
@@ -211,6 +268,7 @@ class MainWindow(QMainWindow):
 
     @Slot(object)
     def _on_image_loaded(self, document: ImageDocument) -> None:
+        self._saved_settings = None
         self.workspace.show_source(document)
         self.settings_panel.set_image_available(True)
         self._update_work_state()
@@ -243,6 +301,18 @@ class MainWindow(QMainWindow):
         self.settings_panel.generate_button.setEnabled(True)
         self.show_status("Line art could not be generated")
         self._show_warning("Generate", message)
+
+    @Slot()
+    def _show_about(self) -> None:
+        QMessageBox.about(
+            self,
+            "About LineArt Studio",
+            f"<h3>LineArt Studio {QApplication.applicationVersion()}</h3>"
+            "<p>Turns photographs into editable vector line art. Everything runs on this "
+            "computer; nothing is uploaded.</p>"
+            "<p>Uses Qt and PySide6 (LGPL), OpenCV, NumPy, Pillow, and Python. The licenses are "
+            "in THIRD_PARTY_NOTICES.txt next to the program.</p>",
+        )
 
     def _show_warning(self, title: str, message: str) -> None:
         dialog = QMessageBox(
@@ -334,6 +404,8 @@ class MainWindow(QMainWindow):
         edit_menu.setToolTipsVisible(True)
         edit_menu.addAction(self.reset_action)
         self.menuBar().addMenu("&View").addActions(view_actions)
+        help_menu = self.menuBar().addMenu("&Help")
+        help_menu.addAction(self._action("&About LineArt Studio", self._show_about))
 
         toolbar = self.addToolBar("Main toolbar")
         toolbar.setMovable(False)
