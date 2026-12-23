@@ -7,11 +7,11 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal, Slot
 
-from core.engines.multi_line.engine import generate_multi_line
+from core.engines.assembly import GenerationError
+from core.engines.generate import GenerationConfig, generate_line_art
 from core.image.loader import SUPPORTED_EXTENSIONS, ImageLoadError, load_image
 from core.models.image_document import ImageDocument
 from core.models.line_art import LineArtResult
-from core.models.multi_line_config import MultiLineConfig
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ class AppController(QObject):
         self.image_loading.emit(path.name)
         self._pending = self._executor.submit(self._load, self._request_id, path)
 
-    def generate(self, config: MultiLineConfig) -> None:
+    def generate(self, config: GenerationConfig) -> None:
         """Generate line art from the open image in the background.
 
         A newer request, or opening another image, discards the result of an older one.
@@ -90,11 +90,11 @@ class AppController(QObject):
             result = f"“{path.name}” could not be opened. See the log file for details."
         self._load_finished.emit(request_id, result)
 
-    def _generate(self, request_id: int, document: ImageDocument, config: MultiLineConfig) -> None:
+    def _generate(self, request_id: int, document: ImageDocument, config: GenerationConfig) -> None:
         result: LineArtResult | str
         start = time.perf_counter()
         try:
-            result = generate_multi_line(document, config)
+            result = generate_line_art(document, config)
             logger.info(
                 "Generated %d paths with %d segments in %.0f ms (%s, %s)",
                 len(result.paths),
@@ -103,6 +103,9 @@ class AppController(QObject):
                 result.engine,
                 config,
             )
+        except GenerationError as error:
+            logger.warning("Could not generate line art (%s)", config, exc_info=True)
+            result = str(error)
         except Exception:
             logger.exception("Could not generate line art (%s)", config)
             result = "Line art could not be generated. See the log file for details."

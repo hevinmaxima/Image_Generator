@@ -7,11 +7,14 @@ from numpy.typing import NDArray
 
 from core.engines.single_line.network import Link, Network, Points
 from core.geometry.disjoint_sets import DisjointSets
+from core.geometry.neighbors import Indices, pairs_within
 from core.models.single_line_config import RouteCosts
 
 _SAMPLE_STEP = 8  # connectors can attach at every eighth pixel of a line
-_CANDIDATES = 8  # nearest partners examined per point
-_CHUNK = 512
+_FIRST_RADIUS = 32.0  # pixels; doubled until the cheapest connector is certain
+_NEAREST = 32  # connectors per component that are rated first
+_BRIDGE_REACH = 48.0  # retracing is practically always cheaper than a longer bridge
+_BRIDGES_PER_NODE = 8
 _DISRUPTION_SAMPLES = 12
 _JUNCTION_MISALIGNMENT = 0.25
 
@@ -120,36 +123,51 @@ def connect_components(network: Network, costs: ConnectorCosts) -> Network:
 
 
 def _cheapest_partners(
-    anchors: Anchors, labels: NDArray[np.int64], costs: ConnectorCosts
+    anchors: Anchors, labels: Indices, costs: ConnectorCosts
 ) -> list[tuple[int, int]]:
-    """Return the cheapest connector to another component for each component, cheapest first."""
-    first, second = _nearest_pairs(anchors.positions, labels)
-    rating = costs.rate(anchors, first, second)
+    """Return the cheapest connector for each component but the largest, cheapest first.
+
+    The largest component needs no search of its own, because the others will find it.
+    """
+    names, labels, sizes = np.unique(labels, return_inverse=True, return_counts=True)
+    is_open = np.ones(len(names), dtype=bool)
+    is_open[sizes.argmax()] = False
+    best_cost = np.full(len(names), np.inf)
+    best_pair = np.zeros((len(names), 2), dtype=np.int64)
+    radius = _FIRST_RADIUS
+    reach = float(np.hypot(*np.ptp(anchors.positions, axis=0))) + 1
+    while is_open.any():
+        queries = np.flatnonzero(is_open[labels])
+        for first, second, distance in pairs_within(anchors.positions, queries, radius):
+            other = labels[first] != labels[second]
+            first, second, distance = first[other], second[other], distance[other]
+            order = np.lexsort((distance, labels[first]))
+            first, second, distance = first[order], second[order], distance[order]
+            groups = labels[first]
+            is_near = np.arange(len(groups)) - np.searchsorted(groups, groups) < _NEAREST
+            # A connector costs at least its length. The nearest ones therefore give a limit
+            # beyond which others need no rating.
+            for selected in (is_near, ~is_near):
+                rows = np.flatnonzero(selected & (distance < best_cost[groups]))
+                rating = costs.rate(anchors, first[rows], second[rows])
+                rows, rating = _sort(rows, rating)
+                found, position = np.unique(groups[rows], return_index=True)
+                better = rating[position] < best_cost[found]
+                found, position = found[better], position[better]
+                best_cost[found] = rating[position]
+                best_pair[found] = np.column_stack([first, second])[rows[position]]
+        is_open &= best_cost > radius
+        if radius > reach:
+            break
+        radius *= 2
+    found = np.flatnonzero(np.isfinite(best_cost))
+    found = found[np.argsort(best_cost[found], kind="stable")]
+    return [(int(a), int(b)) for a, b in best_pair[found]]
+
+
+def _sort(rows: Indices, rating: Points) -> tuple[Indices, Points]:
     order = np.argsort(rating, kind="stable")
-    _, best = np.unique(labels[first[order]], return_index=True)
-    return [(int(first[i]), int(second[i])) for i in order[np.sort(best)]]
-
-
-def _nearest_pairs(
-    positions: Points, labels: NDArray[np.int64] | None
-) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
-    """Pair every position with its nearest others, or with those carrying another label."""
-    firsts, seconds = [], []
-    points = positions.astype(np.float32)
-    count = min(_CANDIDATES, len(points) - 1)
-    for begin in range(0, len(points), _CHUNK):
-        rows = np.arange(begin, min(begin + _CHUNK, len(points)))
-        offsets = points[rows, np.newaxis] - points
-        distances = (offsets**2).sum(axis=2)
-        if labels is None:
-            distances[np.arange(len(rows)), rows] = np.inf
-        else:
-            distances[labels[rows, np.newaxis] == labels] = np.inf
-        nearest = np.argpartition(distances, count - 1, axis=1)[:, :count]
-        usable = np.isfinite(np.take_along_axis(distances, nearest, axis=1))
-        firsts.append(np.repeat(rows, count)[usable.ravel()])
-        seconds.append(nearest.ravel()[usable.ravel()])
-    return np.concatenate(firsts), np.concatenate(seconds)
+    return rows[order], rating[order]
 
 
 def propose_bridges(
@@ -159,10 +177,14 @@ def propose_bridges(
     if len(nodes) < 2:
         return []
     anchors = node_anchors(network, nodes)
-    first, second = _nearest_pairs(anchors.positions, None)
-    swap = first > second
-    first[swap], second[swap] = second[swap], first[swap]
-    pairs = np.unique(np.column_stack([first, second]), axis=0)
+    found = []
+    everything = np.arange(len(nodes))
+    for first, second, distance in pairs_within(anchors.positions, everything, _BRIDGE_REACH):
+        order = np.lexsort((distance, first))
+        first, second = first[order], second[order]
+        is_near = np.arange(len(first)) - np.searchsorted(first, first) < _BRIDGES_PER_NODE
+        found.append(np.sort(np.column_stack([first, second])[is_near], axis=1))
+    pairs = np.unique(np.vstack(found), axis=0)
     rating = costs.rate(anchors, pairs[:, 0], pairs[:, 1])
     return [
         (nodes[a], nodes[b], float(cost))

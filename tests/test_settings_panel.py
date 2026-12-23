@@ -6,7 +6,8 @@ from pytestqt.qtbot import QtBot
 from core.models.contour_config import ContourConfig
 from core.models.multi_line_config import MultiLineConfig
 from core.models.shading_config import FlowConfig, HatchingConfig
-from ui.panels.settings_panel import SettingsPanel, Style
+from core.models.single_line_config import SingleLineConfig
+from ui.panels.settings_panel import Mode, SettingsPanel, Style
 
 
 @pytest.fixture
@@ -72,3 +73,18 @@ def test_only_relevant_controls_are_visible(panel: SettingsPanel) -> None:
     assert visible() == {"density", "angle", "outlines"}
     panel.style_box.setCurrentText(Style.CONTOURS)  # outlines are the drawing itself here
     assert visible() == {"detail"}
+
+
+def test_single_line_mode_has_its_own_settings(panel: SettingsPanel) -> None:
+    panel.style_box.setCurrentText(Style.HATCHING)
+    panel.mode_box.setCurrentText(Mode.SINGLE_LINE)
+    assert panel.config() == SingleLineConfig()
+    panel.single_detail_slider.setValue(45)
+    panel.min_piece_box.setValue(8)
+    assert panel.config() == SingleLineConfig(detail=45, min_component_percent=8)
+    for control in (panel.style_box, panel.density_slider, panel.outlines_box, panel.detail_slider):
+        assert not control.isVisible()
+    panel.mode_box.setCurrentText(Mode.MULTI_LINE)
+    assert isinstance(panel.config(), MultiLineConfig)
+    assert panel.style_box.isVisible()
+    assert not panel.min_piece_box.isVisible()

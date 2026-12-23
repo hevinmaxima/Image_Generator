@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from core.engines.multi_line.assembly import PathBuilder, build_result, prepare_shading_image
+from core.engines.assembly import PathBuilder, build_result
+from core.engines.multi_line.shading_image import prepare_shading_image
 from core.geometry.hatching import hatch_lines
 from core.image.tone import measure_darkness
 from core.models.image_document import ImageDocument

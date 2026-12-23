@@ -1,14 +1,10 @@
-"""Steps shared by all multi-line strategies."""
+"""Steps shared by all generation engines."""
 
 from collections.abc import Iterable, Sequence
-
-import cv2
 
 from core.geometry.curve_fitting import fit_segments
 from core.geometry.polyline import Polyline
 from core.geometry.validation import find_problems
-from core.image.normalization import DEFAULT_WORKING_SIZE, normalize_image
-from core.image.operations import GrayImage, to_grayscale
 from core.models.image_document import ImageDocument
 from core.models.line_art import (
     CubicSegment,
@@ -25,7 +21,7 @@ _BOUNDS_MARGIN = 2.0  # working-resolution pixels a fitted curve may swing past 
 
 
 class GenerationError(Exception):
-    """Line art could not be generated correctly."""
+    """Line art could not be generated. The message is suitable for showing to the user."""
 
 
 class PathBuilder:
@@ -85,19 +81,5 @@ def build_result(
     )
     problems = find_problems(result, margin=bounds_margin)
     if problems:
-        raise GenerationError("; ".join(problems[:5]))
+        raise GenerationError("The drawing is invalid: " + "; ".join(problems[:5]))
     return result
-
-
-def prepare_shading_image(document: ImageDocument) -> GrayImage:
-    """Return a grayscale image with a fixed longest side.
-
-    Small images are enlarged, because stroke spacing needs a fine enough grid.
-    """
-    gray = to_grayscale(normalize_image(document, DEFAULT_WORKING_SIZE))
-    height, width = gray.shape
-    scale = DEFAULT_WORKING_SIZE / max(height, width)
-    if scale <= 1:
-        return gray
-    size = (max(1, round(width * scale)), max(1, round(height * scale)))
-    return cv2.resize(gray, size, interpolation=cv2.INTER_LINEAR)

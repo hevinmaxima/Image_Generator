@@ -86,7 +86,16 @@ Record material technical decisions here. Each entry should include context, dec
 
 - **Status:** Accepted as a first version
 - **Date:** 2026-12-23
-- **Decision:** Leave out short spurs and small components and report them. Join the remaining components with their cheapest connectors (Boruvka's algorithm). Then repeat lines or bridge gaps until at most two odd nodes remain (a T-join from a spanning tree, improved along cycles). Finally order the lines into an Eulerian trail that passes junctions as straight as possible.
+- **Decision:** Leave out short spurs and small components and report them. Join the remaining components with their cheapest connectors (Boruvka's algorithm, with a grid search for neighbors). Then repeat lines or bridge gaps until at most two odd nodes remain (a T-join from a spanning tree, improved along cycles). Finally order the lines into an Eulerian trail that passes junctions as straight as possible.
 - **Connector cost:** Length, multiplied up for sharp turns and for areas without a faint edge to follow, plus a fixed cost for attaching anywhere but at a line's end. Retracing costs a quarter of new line, because it adds nothing visible.
 - **Alternatives:** Nearest-neighbor linking ignores parity and direction. Exact minimum-weight matching gives the cheapest repeats but needs a large algorithm or a new dependency.
 - **Consequences:** Routes are complete, continuous, and repeatable, but not optimal. On 150 small random graphs, the extra lines were optimal in 55 % of cases and cost 20 % more than the optimum on average. Connecting components and fixing parity are solved one after the other, which can also miss better combinations.
+
+## ADR-012 — Continuity validation and smoothing of single-line drawings
+
+- **Status:** Accepted
+- **Date:** 2026-12-23
+- **Decision:** Parse the SVG path data with a small in-house parser and accept exactly one move command and one subpath. Drawing on after a close command is refused too, because it begins a new subpath. A failed check raises an error instead of returning a result.
+- **Smoothing:** Every line is fitted once between fixed end points, and retraced sections reuse the same curve. Lines that continue each other share a direction, and connectors bend into the lines they join.
+- **Alternatives:** Smoothing the whole trajectory at once would pull the two passes of a retraced line apart. An SVG library would add a dependency for one check, and lenient parsers may hide the errors that this check has to find.
+- **Consequences:** Continuity follows from the construction and is then verified independently. Turns sharper than 50 degrees stay corners.

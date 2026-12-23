@@ -5,7 +5,15 @@ from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Slot
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QFileDialog, QLabel, QMainWindow, QMessageBox, QSplitter, QWidget
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QLabel,
+    QMainWindow,
+    QMessageBox,
+    QSizePolicy,
+    QSplitter,
+    QWidget,
+)
 
 from app.app_controller import AppController
 from core.models.image_document import ImageDocument
@@ -34,6 +42,8 @@ class MainWindow(QMainWindow):
         self._build_actions()
 
         self.status_label = QLabel()
+        # A long message is clipped instead of widening the window. The tool tip shows all of it.
+        self.status_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.statusBar().addWidget(self.status_label, 1)
         self.zoom_label = QLabel()
         self.statusBar().addPermanentWidget(self.zoom_label)
@@ -52,6 +62,7 @@ class MainWindow(QMainWindow):
     def show_status(self, message: str) -> None:
         """Show a lasting message in the status area."""
         self.status_label.setText(message)
+        self.status_label.setToolTip(message)
 
     @Slot()
     def _choose_image(self) -> None:

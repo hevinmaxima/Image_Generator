@@ -1,6 +1,6 @@
 """Contour-based multi-line art: the first, baseline strategy."""
 
-from core.engines.multi_line.assembly import PathBuilder, build_result
+from core.engines.assembly import PathBuilder, build_result
 from core.image.edge_tracing import trace_edges
 from core.image.normalization import normalize_image
 from core.image.outlines import detect_outlines

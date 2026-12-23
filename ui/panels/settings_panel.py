@@ -19,10 +19,18 @@ from PySide6.QtWidgets import (
 from core.models.contour_config import ContourConfig
 from core.models.multi_line_config import MultiLineConfig
 from core.models.shading_config import FlowConfig, HatchingConfig
+from core.models.single_line_config import SingleLineConfig
+
+
+class Mode(StrEnum):
+    """Generation modes, named as shown to the user."""
+
+    MULTI_LINE = "Artistic Multi-Line"
+    SINGLE_LINE = "Single Continuous Line"
 
 
 class Style(StrEnum):
-    """Drawing styles, named as shown to the user."""
+    """Multi-line drawing styles, named as shown to the user."""
 
     CONTOURS = "Contours"
     FLOW = "Flow lines"
@@ -30,22 +38,24 @@ class Style(StrEnum):
 
 
 class SettingsPanel(QGroupBox):
-    """Edits the settings of the multi-line strategies and requests generation.
+    """Edits the settings of both modes and requests generation.
 
     Only the settings that affect the current selection are shown.
     """
 
-    generate_requested = Signal(object)  # MultiLineConfig
+    generate_requested = Signal(object)  # MultiLineConfig or SingleLineConfig
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__("Settings", parent)
         self.setMinimumWidth(220)
         contours, flow, hatching = ContourConfig(), FlowConfig(), HatchingConfig()
+        single = SingleLineConfig()
+
+        self.mode_box = QComboBox()
+        self.mode_box.addItems(list(Mode))
 
         self.style_box = QComboBox()
         self.style_box.addItems(list(Style))
-        style_label = QLabel("Artistic Multi-Line &style")
-        style_label.setBuddy(self.style_box)
 
         self.density_slider = _slider(flow.density, "Higher values draw more strokes")
         self.max_length_box = _percent_box(1, 50, 1, flow.max_length_percent)
@@ -61,17 +71,31 @@ class SettingsPanel(QGroupBox):
             "Shorter outlines are removed. Measured against the image's longest side."
         )
 
+        self.single_detail_slider = _slider(single.detail, "Higher values also draw fainter edges")
+        self.min_piece_box = _percent_box(0, 50, 1, single.min_component_percent)
+        self.min_piece_box.setToolTip(
+            "Separate pieces with less line than this are left out, which saves connections.\n"
+            "Measured against the image's longest side."
+        )
+
+        self.style_section = _section(_label("&Style", self.style_box), self.style_box)
         self.density_section = _section(*_slider_rows("De&nsity", self.density_slider))
         self.flow_section = _section(
-            _label("Maximum stroke &length", self.max_length_box), self.max_length_box
+            _label("Ma&ximum stroke length", self.max_length_box), self.max_length_box
         )
         self.hatching_section = _section(
             *_slider_rows("&Angle", self.angle_slider, "°"), self.cross_box
         )
         self.contour_section = _section(
             *_slider_rows("Outline &detail", self.detail_slider),
-            _label("&Minimum outline length", self.min_length_box),
+            _label("Minimum outline &length", self.min_length_box),
             self.min_length_box,
+        )
+
+        self.single_line_section = _section(
+            *_slider_rows("&Detail", self.single_detail_slider),
+            _label("Minimum &piece length", self.min_piece_box),
+            self.min_piece_box,
         )
 
         self.generate_button = QPushButton("&Generate")
@@ -80,24 +104,32 @@ class SettingsPanel(QGroupBox):
 
         layout = QVBoxLayout(self)
         for widget in (
-            style_label,
-            self.style_box,
+            _label("&Mode", self.mode_box),
+            self.mode_box,
+            self.style_section,
             self.density_section,
             self.flow_section,
             self.hatching_section,
             self.outlines_box,
             self.contour_section,
+            self.single_line_section,
             self.generate_button,
         ):
             layout.addWidget(widget)
         layout.addStretch()
 
+        self.mode_box.currentIndexChanged.connect(self._update_sections)
         self.style_box.currentIndexChanged.connect(self._update_sections)
         self.outlines_box.toggled.connect(self._update_sections)
         self._update_sections()
 
-    def config(self) -> MultiLineConfig:
+    def config(self) -> MultiLineConfig | SingleLineConfig:
         """Return the settings currently shown."""
+        if self._is_single_line:
+            return SingleLineConfig(
+                detail=self.single_detail_slider.value(),
+                min_component_percent=self.min_piece_box.value(),
+            )
         shading: FlowConfig | HatchingConfig | None = None
         if self._style is Style.FLOW:
             shading = FlowConfig(
@@ -118,6 +150,10 @@ class SettingsPanel(QGroupBox):
         return MultiLineConfig(contours=contours, shading=shading)
 
     @property
+    def _is_single_line(self) -> bool:
+        return self.mode_box.currentText() == Mode.SINGLE_LINE
+
+    @property
     def _style(self) -> Style:
         return Style(self.style_box.currentText())
 
@@ -126,11 +162,15 @@ class SettingsPanel(QGroupBox):
         return self._style is Style.CONTOURS or self.outlines_box.isChecked()
 
     def _update_sections(self) -> None:
-        self.density_section.setVisible(self._style is not Style.CONTOURS)
-        self.flow_section.setVisible(self._style is Style.FLOW)
-        self.hatching_section.setVisible(self._style is Style.HATCHING)
-        self.outlines_box.setVisible(self._style is not Style.CONTOURS)
-        self.contour_section.setVisible(self._uses_contours)
+        is_multi_line = not self._is_single_line
+        has_shading = is_multi_line and self._style is not Style.CONTOURS
+        self.single_line_section.setVisible(self._is_single_line)
+        self.style_section.setVisible(is_multi_line)
+        self.density_section.setVisible(has_shading)
+        self.flow_section.setVisible(is_multi_line and self._style is Style.FLOW)
+        self.hatching_section.setVisible(is_multi_line and self._style is Style.HATCHING)
+        self.outlines_box.setVisible(has_shading)
+        self.contour_section.setVisible(is_multi_line and self._uses_contours)
 
     def _request_generation(self) -> None:
         self.generate_requested.emit(self.config())

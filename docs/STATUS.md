@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** LineArt Studio  
-**Current phase:** Phase 3 approved; Phase 4 route planning implemented, awaiting user review  
+**Current phase:** Phase 3 approved; Phase 4 single-line engine implemented, awaiting user review  
 **Last updated:** 2026-12-23
 
 ## Completed
@@ -20,7 +20,8 @@
 - Phase 3 contour engine (Prompt 07): edge tracing, length filter, curve fitting, geometry validation, SVG path data, a Generate button with detail and minimum-length controls, and linked previews.
 - Phase 3 flow lines and hatching (Prompt 08): style selector, density, stroke length, angle, optional cross-hatching, and optional outlines on top. Automated suite: 191 tests passing on Python 3.14.
 - Phase 4 graph foundation (Prompt 09): topology-preserving thinning, skeleton graph with node kinds, degrees, odd nodes, and components, and the `tools.inspect_graph` diagnostic.
-- Phase 4 route planning (Prompt 10): reported simplification, connectors, repeated lines, and one ordered trajectory, with metrics, warnings, and the `tools.inspect_route` diagnostic. Automated suite: 294 tests passing on Python 3.14.
+- Phase 4 route planning (Prompt 10): reported simplification, connectors, repeated lines, and one ordered trajectory, with metrics, warnings, and the `tools.inspect_route` diagnostic.
+- Phase 4 validation and smoothing (Prompt 11): curve fitting that keeps the route connected, strict SVG subpath validation, a report with success, warning, and failure states, and the Single Continuous Line mode in the application. Automated suite: 358 tests passing on Python 3.14.
 
 ### Phase 2 measurements
 Median of 7 runs from a 24-megapixel image on an Intel i7-6700, for all stages together: 40 ms at 512 px, 43 ms at 1024 px, 80 ms at 2048 px. Loading the file is not included.
@@ -80,14 +81,19 @@ Default settings (detail 30, pieces of at least 5 %) on the same photos, at 451 
 - Some connections cross sensitive areas, such as the portrait's cheek next to the mouth. The planner accepts an importance map but has none yet.
 - Retracing is invisible on screen, but a pen or plotter draws those lines twice.
 - Wood grain and other texture still take up much of the route.
-- Lines still show pixel steps; smoothing follows in Prompt 11.
-- Planning took 0.1 to 1.5 s, with other work running at the same time.
+- These figures were measured with the first connection search. The grid search introduced with Prompt 11 changes them slightly.
+
+### Phase 4 single-line review
+- All five photos give one move command and one subpath.
+- Smoothed lines look clean, and connectors blend in better than straight ones. Long connectors remain visible.
+- Retraced lines can look slightly heavier on screen, because they are painted twice.
+- The strongest results come from clear shapes on calm backgrounds. Texture makes the line restless.
+- Generation took 0.2 to 1.8 s for these photos, and 17 s for an extremely textured image at full detail with no minimum piece length.
 
 ## In progress
 - None.
 
 ## Not started
-- Single-line validation, smoothing, and connection to the application (Prompt 11).
 - Export and project persistence.
 
 ## Current limitations
@@ -107,4 +113,4 @@ Default settings (detail 30, pieces of at least 5 %) on the same photos, at 451 
 - Exact hardware requirements are unknown until representative workloads are benchmarked.
 
 ## Next approved task
-None approved yet. Next in sequence: `prompts/11_SINGLELINE_VALIDATION_AND_SMOOTHING.md`, awaiting user instruction.
+None approved yet. Next in sequence: `prompts/12_EXPORT_AND_PROJECTS.md`, awaiting user instruction.

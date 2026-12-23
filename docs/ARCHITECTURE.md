@@ -103,13 +103,13 @@ Common conceptual interface:
 
 `BaseLineArtEngine.generate(image_document, generation_config, progress_callback=None) -> LineArtResult`
 
-The multi-line engine is the function `generate_multi_line(document, config) -> LineArtResult`. It runs independent strategies (contours, flow lines, hatching), each with its own configuration, and stacks their layers. A shared interface will be defined when the single-line engine exists. Generated coordinates are in source-image pixels.
+The multi-line engine is the function `generate_multi_line(document, config) -> LineArtResult`. It runs independent strategies (contours, flow lines, hatching), each with its own configuration, and stacks their layers. `core/engines/generate.py` is the shared entry point: `generate_line_art(document, config)` picks the engine by the type of the configuration. Engines report expected problems with `GenerationError`, whose message is shown to the user. Generated coordinates are in source-image pixels.
 
 The exact typing/signature should be selected during implementation and documented. Engines should be deterministic when their algorithms and random seeds allow it.
 
 `SingleLineEngine`
 - Graph construction, route planning, connector selection, smoothing, and continuity-specific validation input.
-- Implemented so far: `skeleton_graph.py`, which turns thinned outlines into nodes, edges, and components. It never adds connections that are not in the image. `route_planner.py` turns the graph into a `RoutePlan`: one ordered trajectory whose sections are marked as drawn, retraced, or added connector. It uses `connectors.py` (cost of new lines), `parity.py` (which lines to repeat or add), and `trail.py` (drawing order).
+- Implemented so far: `skeleton_graph.py`, which turns thinned outlines into nodes, edges, and components. It never adds connections that are not in the image. `route_planner.py` turns the graph into a `RoutePlan`: one ordered trajectory whose sections are marked as drawn, retraced, or added connector. It uses `connectors.py` (cost of new lines), `parity.py` (which lines to repeat or add), and `trail.py` (drawing order). `route_geometry.py` fits curves without changing order or connections. `validation.py` checks the finished drawing, including the SVG path data that would be written, with the parser in `core/exporters/svg_parser.py`. A drawing that fails is never returned. Exporters must run the same check again. In a single-line result, the layer `single_line` is the claimed line; any other layer is decoration.
 
 `MultiLineEngine`
 - Contours, flow lines, shading strokes, and multi-path composition.

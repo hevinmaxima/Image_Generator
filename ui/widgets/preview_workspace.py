@@ -4,7 +4,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGroupBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from core.models.image_document import ImageDocument
-from core.models.line_art import LineArtResult
+from core.models.line_art import LineArtResult, SingleLineReport
 from ui.widgets.image_viewer import ImageViewer
 from ui.widgets.line_art_viewer import LineArtViewer
 from ui.widgets.zoomable_viewer import ZoomableViewer
@@ -41,6 +41,7 @@ class PreviewWorkspace(QWidget):
         """Display a new source image and remove line art made from the previous one."""
         self.generated_viewer.clear()
         self.generated_details.clear()
+        self.generated_details.setToolTip("")
         self.source_viewer.set_document(document)
         self.source_details.setText(
             f"{document.width} × {document.height} px · {document.source_format} · "
@@ -54,8 +55,13 @@ class PreviewWorkspace(QWidget):
         self.generated_viewer.set_result(result)
         self._is_matching = False
         self._match_views(self.source_viewer, self.generated_viewer)
-        count = len(result.paths)
-        self.generated_details.setText("1 line" if count == 1 else f"{count} lines")
+        if result.report is not None:
+            text, tool_tip = _describe(result.report)
+        else:
+            count = len(result.paths)
+            text, tool_tip = "1 line" if count == 1 else f"{count} lines", ""
+        self.generated_details.setText(text)
+        self.generated_details.setToolTip(tool_tip)
 
     def _match_views(self, changed: ZoomableViewer, other: ZoomableViewer) -> None:
         if self._is_matching or changed.transform is None:
@@ -63,6 +69,24 @@ class PreviewWorkspace(QWidget):
         self._is_matching = True
         other.match_view(changed.transform)
         self._is_matching = False
+
+
+def _describe(report: SingleLineReport) -> tuple[str, str]:
+    """Return a short description of a single-line drawing, and its details."""
+    visible = report.path_length - report.retraced_length
+    share = report.connector_length / visible
+    summary = f"1 continuous line, verified · {share:.0%} added connections"
+    details = [
+        f"Total length: {report.path_length:.0f} px, of which {report.retraced_length:.0f} px "
+        "are retraced",
+        f"Added connections: {report.connector_count}, {report.connector_length:.0f} px in total, "
+        f"longest {report.longest_connector:.0f} px",
+        f"Separate pieces joined: {report.joined_components}",
+        f"Left out as too short: {report.omitted_length:.0f} px",
+        f"Crossings and junctions: {report.intersections}",
+        *(f"Note: {warning}" for warning in report.warnings),
+    ]
+    return summary, "\n".join(details)
 
 
 def _details_label() -> QLabel:

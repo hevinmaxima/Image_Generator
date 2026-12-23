@@ -211,7 +211,7 @@ def test_generation_failure_is_reported(
     def fail(*args: object) -> None:
         raise RuntimeError("internal detail")
 
-    monkeypatch.setattr("app.app_controller.generate_multi_line", fail)
+    monkeypatch.setattr("app.app_controller.generate_line_art", fail)
     _open_shape(window, qtbot, monkeypatch, tmp_path / "a.png")
     window.settings_panel.generate_button.click()
     qtbot.waitUntil(lambda: window.findChild(QMessageBox) is not None)
@@ -228,3 +228,35 @@ def test_selected_style_is_generated(
     panel.generate_button.click()
     qtbot.waitUntil(panel.generate_button.isEnabled)
     assert int(window.workspace.generated_details.text().split()[0]) > 20
+
+
+def test_single_line_mode_shows_verified_result(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _open_shape(window, qtbot, monkeypatch, tmp_path / "a.png")
+    panel = window.settings_panel
+    panel.mode_box.setCurrentText("Single Continuous Line")
+    panel.generate_button.click()
+    qtbot.waitUntil(panel.generate_button.isEnabled)
+    details = window.workspace.generated_details
+    assert "1 continuous line, verified" in details.text()
+    assert "Added connections: 0" in details.toolTip()
+
+
+def test_single_line_without_lines_explains_the_problem(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    Image.new("RGB", (50, 50)).save(tmp_path / "flat.png")
+    _choose(monkeypatch, str(tmp_path / "flat.png"))
+    window.open_action.trigger()
+    qtbot.waitUntil(window.settings_panel.generate_button.isEnabled)
+    window.settings_panel.mode_box.setCurrentText("Single Continuous Line")
+    window.settings_panel.generate_button.click()
+    qtbot.waitUntil(lambda: window.findChild(QMessageBox) is not None)
+    assert "No lines were found" in window.findChild(QMessageBox).text()
+
+
+def test_long_status_message_does_not_widen_window(window: MainWindow) -> None:
+    width = window.minimumSizeHint().width()
+    window.show_status("long message " * 60)
+    assert window.minimumSizeHint().width() == width

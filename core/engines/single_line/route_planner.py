@@ -12,6 +12,7 @@ from enum import StrEnum
 import numpy as np
 from numpy.typing import NDArray
 
+from core.engines.assembly import GenerationError
 from core.engines.single_line.connectors import (
     ConnectorCosts,
     connect_components,
@@ -35,8 +36,8 @@ _MAX_RETRACED_SHARE = 0.5
 _MAX_OMITTED_SHARE = 0.25
 
 
-class RoutePlanningError(Exception):
-    """No route could be planned. The message is suitable for showing to the user."""
+class RoutePlanningError(GenerationError):
+    """No route could be planned."""
 
 
 class SectionKind(StrEnum):
@@ -49,6 +50,8 @@ class SectionKind(StrEnum):
 class RouteSection:
     kind: SectionKind
     points: Points  # in drawing order
+    line: int  # retraced sections have the same number as the section they repeat
+    is_reversed: bool  # relative to the first direction in which the line was recorded
 
     @property
     def length(self) -> float:
@@ -154,15 +157,16 @@ def _make_drawable(
 
 def _to_sections(network: Network, copies: set[int]) -> tuple[RouteSection, ...]:
     sections = []
-    drawn: set[int] = set()  # identities of links, which copies share with their originals
+    drawn: dict[int, int] = {}  # line numbers by link; copies share the link of their original
     for index, is_reversed in order_links(network.links):
         link = network.links[index]
         if id(link) in drawn:
             kind = SectionKind.RETRACED
         else:
             kind = SectionKind.CONNECTOR if link.is_connector else SectionKind.DRAWN
-        drawn.add(id(link))
-        sections.append(RouteSection(kind, link.points[::-1] if is_reversed else link.points))
+        line = drawn.setdefault(id(link), len(drawn))
+        points = link.points[::-1] if is_reversed else link.points
+        sections.append(RouteSection(kind, points, line, is_reversed))
     retraced = sum(section.kind is SectionKind.RETRACED for section in sections)
     is_continuous = all(
         np.array_equal(before.points[-1], after.points[0])

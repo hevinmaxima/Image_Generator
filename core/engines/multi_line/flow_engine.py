@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from core.engines.multi_line.assembly import PathBuilder, build_result, prepare_shading_image
+from core.engines.assembly import PathBuilder, build_result
+from core.engines.multi_line.shading_image import prepare_shading_image
 from core.geometry.streamlines import place_streamlines
 from core.image.operations import denoise
 from core.image.tone import estimate_orientation, measure_darkness, measure_edge_strength

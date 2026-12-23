@@ -26,6 +26,7 @@ class SingleLineConfig:
     detail: int = 30  # 0 keeps only the strongest edges, 100 also keeps faint ones
     min_component_percent: float = 5.0  # separate pieces with less line than this are left out
     min_spur_percent: float = 0.8  # side branches shorter than this are left out
+    line_width_percent: float = 0.2
     working_size: int = 1024
     costs: RouteCosts = RouteCosts()
 
@@ -34,5 +35,7 @@ class SingleLineConfig:
             raise ValueError("detail must be from 0 to 100")
         if min(self.min_component_percent, self.min_spur_percent) < 0:
             raise ValueError("Minimum lengths must not be negative")
+        if self.line_width_percent <= 0:
+            raise ValueError("line_width_percent must be positive")
         if self.working_size < 1:
             raise ValueError("working_size must be at least 1")

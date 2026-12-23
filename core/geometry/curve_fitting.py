@@ -20,11 +20,19 @@ _FIT_ATTEMPTS = 4
 _SMOOTHING = np.array([1, 2, 3, 2, 1]) / 9
 
 
-def fit_segments(line: Polyline, tolerance: float) -> tuple[Point, tuple[Segment, ...]]:
+def fit_segments(
+    line: Polyline,
+    tolerance: float,
+    start_direction: Points | None = None,
+    end_direction: Points | None = None,
+) -> tuple[Point, tuple[Segment, ...]]:
     """Return a start point and segments following the line.
 
     The line is lightly smoothed first to remove pixel steps. The result stays within about
     `tolerance` of that smoothed line.
+
+    The directions, unit vectors pointing into the line, are for open lines that continue another
+    line. They are estimated from the points when missing.
     """
     points = line.points
     if len(points) < 2:
@@ -51,6 +59,10 @@ def fit_segments(line: Polyline, tolerance: float) -> tuple[Point, tuple[Segment
             segments.append(LineSegment(_point(piece[-1])))
         else:
             start, end = _end_tangent(piece), _end_tangent(piece[::-1])
+            if first == 0 and start_direction is not None:
+                start = start_direction
+            if last == len(points) - 1 and end_direction is not None:
+                end = end_direction
             segments += _fit_curves(piece, start, end, tolerance)
     return _point(points[0]), tuple(segments)
 
