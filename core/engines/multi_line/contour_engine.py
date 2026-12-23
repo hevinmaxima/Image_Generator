@@ -9,7 +9,7 @@ from core.models.image_document import ImageDocument
 from core.models.line_art import LineArtResult
 from core.timing import stage
 
-ENGINE_ID = "contour/2"  # increase the number when the same settings give different results
+ENGINE_ID = "contour/3"  # increase the number when the same settings give different results
 
 
 def generate_contours(

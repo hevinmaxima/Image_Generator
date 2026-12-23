@@ -57,6 +57,10 @@ class MainWindow(QMainWindow):
         controller.image_loaded.connect(self._on_image_loaded)
         controller.image_failed.connect(self._on_image_failed)
         self.settings_panel.generate_requested.connect(controller.generate)
+        source_viewer = self.workspace.source_viewer
+        self.settings_panel.marking_requested.connect(source_viewer.set_marking)
+        self.settings_panel.subject_area_changed.connect(source_viewer.set_area)
+        source_viewer.area_marked.connect(self.settings_panel.set_subject_area)
         controller.generation_started.connect(self._on_generation_started)
         controller.generation_finished.connect(self._on_generation_finished)
         controller.generation_failed.connect(self._on_generation_failed)
@@ -172,8 +176,8 @@ class MainWindow(QMainWindow):
             self.workspace.show_source(opened.document)
         if project.result is not None:
             self.workspace.show_result(project.result)
+        self.settings_panel.set_image_available(opened.document is not None)
         self.settings_panel.set_config(project.settings)
-        self.settings_panel.generate_button.setEnabled(opened.document is not None)
         self._update_work_state()
         self.show_status(f"Opened {opened.path.name}")
         if opened.warning:
@@ -201,7 +205,7 @@ class MainWindow(QMainWindow):
     @Slot(object)
     def _on_image_loaded(self, document: ImageDocument) -> None:
         self.workspace.show_source(document)
-        self.settings_panel.generate_button.setEnabled(True)
+        self.settings_panel.set_image_available(True)
         self._update_work_state()
         self.show_status(f"Opened {document.source_path.name}")
 

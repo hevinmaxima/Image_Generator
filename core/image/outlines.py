@@ -11,11 +11,12 @@ from core.image.importance import measure_importance
 from core.image.operations import (
     CannyConfig,
     DenoiseConfig,
-    GrayImage,
+    Gradients,
     Mask,
     compute_gradients,
     denoise,
     detect_edges,
+    detect_gradient_edges,
     normalize_contrast,
     to_grayscale,
 )
@@ -23,6 +24,9 @@ from core.image.tone import FloatMap
 from core.models.emphasis_config import NO_EMPHASIS, EmphasisConfig
 from core.models.normalized_image import NormalizedImage
 from core.timing import stage
+
+# Color changes in photos are much weaker than brightness changes between the same areas.
+_COLOR_WEIGHT = 4.0
 
 # Sizes are relative to the image's longest side.
 _SURROUND = 0.02  # size of the neighborhood that is examined for texture
@@ -58,31 +62,52 @@ def find_outlines(
 
     Detail 0 keeps only the strongest edges, and 100 also keeps faint ones.
     """
-    gray, edges = _detect(image, detail)
+    strength, edges = _detect(image, detail, emphasis.color_edges)
     lines = trace_edges(edges)
-    if emphasis == NO_EMPHASIS:
+    if emphasis.texture_reduction == emphasis.subject_focus == 0:
         return Outlines([Outline(line, 0.5) for line in lines], 0.0)
-    return _select(lines, gray, measure_importance(image), emphasis)
+    importance = measure_importance(image, emphasis.subject_area)
+    return _select(lines, strength, importance, emphasis)
 
 
 @stage("Find edges")
-def _detect(image: NormalizedImage, detail: int) -> tuple[GrayImage, Mask]:
+def _detect(image: NormalizedImage, detail: int, use_color: bool) -> tuple[FloatMap, Mask]:
+    """Return the edge strength of every pixel, and a mask of thin edges."""
     gray = normalize_contrast(denoise(to_grayscale(image), _denoise_config(detail)))
-    return gray, detect_edges(gray, _canny_config(detail))
+    config = _canny_config(detail)
+    if not use_color:
+        return compute_gradients(gray).magnitude, detect_edges(gray, config)
+    gradients = _add_color_gradients(compute_gradients(gray), image)
+    return gradients.magnitude, detect_gradient_edges(gradients, config)
+
+
+def _add_color_gradients(gradients: Gradients, image: NormalizedImage) -> Gradients:
+    """Use the change in color wherever it is stronger than the change in brightness."""
+    dx, dy = gradients.dx.copy(), gradients.dy.copy()
+    strongest = dx**2 + dy**2
+    colors = cv2.cvtColor(image.pixels, cv2.COLOR_RGB2LAB)
+    for channel in (1, 2):  # green to red, and blue to yellow
+        smooth = denoise(colors[:, :, channel].copy(), DenoiseConfig(color_sigma=20))
+        # JPEG files store color coarsely, which would show up as false edges.
+        change = compute_gradients(cv2.GaussianBlur(smooth, (0, 0), 1))
+        x, y = _COLOR_WEIGHT * change.dx, _COLOR_WEIGHT * change.dy
+        is_stronger = x**2 + y**2 > strongest
+        dx[is_stronger], dy[is_stronger] = x[is_stronger], y[is_stronger]
+        strongest = np.maximum(strongest, x**2 + y**2)
+    return Gradients(dx, dy)
 
 
 @stage("Select lines")
 def _select(
-    lines: list[Polyline], gray: GrayImage, importance: FloatMap, emphasis: EmphasisConfig
+    lines: list[Polyline], strength: FloatMap, importance: FloatMap, emphasis: EmphasisConfig
 ) -> Outlines:
     """Drop lines that do not stand out from their surroundings (surround suppression).
 
     In fur or foliage, every edge has equally strong edges all around it. The outline of an
     object, or an eye, is much stronger than what surrounds it.
     """
-    size = max(gray.shape)
+    size = max(strength.shape)
     focus = emphasis.subject_focus / 100
-    strength = compute_gradients(gray).magnitude
     surroundings = _measure_surroundings(strength, _SURROUND * size)
     strength = cv2.dilate(strength, np.ones((3, 3), dtype=np.uint8))  # tolerate a pixel's offset
     # Practically no line is dropped at 1.6, and hardly any texture is left at 4.2.

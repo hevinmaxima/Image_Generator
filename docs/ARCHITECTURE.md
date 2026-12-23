@@ -95,7 +95,7 @@ Prefer immutable or carefully controlled data objects for results. Use NumPy arr
 - Preprocessing.
 - Feature extraction.
 - `normalize_image` turns an `ImageDocument` into a `NormalizedImage` (opaque RGB at working resolution), the common input of all processing. `operations.py` holds independent functions with one validated settings class each; callers choose the order.
-- `find_outlines` traces edges and selects the lines worth drawing. `measure_importance` estimates where the subject is. Both modes use them, controlled by `EmphasisConfig`.
+- `find_outlines` traces edges and selects the lines worth drawing. Edges come from brightness and, optionally, color. `measure_importance` uses the area marked by the user, or estimates where the subject is. Both modes use them, controlled by `EmphasisConfig`.
 - Optional segmentation interface.
 - No dependency on UI widgets or exporters.
 

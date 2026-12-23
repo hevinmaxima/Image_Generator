@@ -207,7 +207,7 @@ def test_combined_drawing_has_contours_on_top_of_shading() -> None:
     layers = [path.layer for path in result.paths]
     assert layers == sorted(layers, reverse=True)  # hatching, then contours
     assert set(layers) == {"hatching", "contours"}
-    assert result.engine == "hatching/2+contour/2"
+    assert result.engine == "hatching/3+contour/3"
 
 
 def test_contours_alone_match_the_contour_engine() -> None:

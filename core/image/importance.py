@@ -1,14 +1,15 @@
-"""Estimate where the subject of an image is.
+"""Find out where the subject of an image is.
 
-Without any learned knowledge, three hints are combined: subjects differ in color from the
-image's border, are in focus, and are rarely at the edge. This finds most clear subjects, but it
-does not know what matters to people. In a portrait, bright clothes can outweigh the face.
+The user can mark it. Otherwise it is estimated from three hints: subjects differ in color from
+the image's border, are in focus, and are rarely at the edge. This finds most clear subjects, but
+it does not know what matters to people. In a portrait, bright clothes can outweigh the face.
 """
 
 import cv2
 import numpy as np
 
 from core.image.tone import FloatMap
+from core.models.emphasis_config import Area
 from core.models.normalized_image import NormalizedImage
 from core.timing import stage
 
@@ -16,15 +17,22 @@ _MAP_SIZE = 128  # pixels; only rough areas matter
 _BORDER = 0.06  # of the longest side
 _BORDER_COLORS = 5
 _MIN_COLOR_SHARE = 0.04  # rarer border colors may belong to a subject that touches the edge
+_MARKED_FALLOFF = 0.05  # of the longest side; softens the border of a marked area
 _COLOR_WEIGHT, _FOCUS_WEIGHT, _CENTER_WEIGHT = 0.55, 0.2, 0.25
 
 
 @stage("Find subject")
-def measure_importance(image: NormalizedImage, shape: tuple[int, int] | None = None) -> FloatMap:
-    """Return a smooth map from 0 (background) to 1 (likely subject).
+def measure_importance(
+    image: NormalizedImage, area: Area | None = None, shape: tuple[int, int] | None = None
+) -> FloatMap:
+    """Return a smooth map from 0 (background) to 1 (subject).
 
-    The map has the given height and width, or those of the image.
+    An area marked by the user replaces the estimate. The map has the given height and width, or
+    those of the image.
     """
+    rows, columns = shape or (image.height, image.width)
+    if area is not None:
+        return _from_area(area, rows, columns)
     scale = _MAP_SIZE / max(image.width, image.height)
     width, height = max(8, round(image.width * scale)), max(8, round(image.height * scale))
     small = cv2.resize(image.pixels, (width, height), interpolation=cv2.INTER_AREA)
@@ -41,8 +49,17 @@ def measure_importance(image: NormalizedImage, shape: tuple[int, int] | None = N
     ) * (0.4 + 0.6 * center)
     smooth = cv2.GaussianBlur(combined.astype(np.float32), (0, 0), 3)
     smooth = (smooth - smooth.min()) / max(float(np.ptp(smooth)), 1e-6)
-    rows, columns = shape or (image.height, image.width)
     return cv2.resize(smooth, (columns, rows), interpolation=cv2.INTER_LINEAR)
+
+
+def _from_area(area: Area, rows: int, columns: int) -> FloatMap:
+    left, top, right, bottom = area
+    x = (np.arange(columns, dtype=np.float32) + 0.5)[np.newaxis]
+    y = (np.arange(rows, dtype=np.float32) + 0.5)[:, np.newaxis]
+    outside_x = np.maximum(np.maximum(left * columns - x, x - right * columns), 0)
+    outside_y = np.maximum(np.maximum(top * rows - y, y - bottom * rows), 0)
+    distance = np.hypot(outside_x, outside_y) / (_MARKED_FALLOFF * max(rows, columns))
+    return np.exp(-(distance**2)).astype(np.float32)
 
 
 def _measure_color_difference(small: np.ndarray) -> FloatMap:

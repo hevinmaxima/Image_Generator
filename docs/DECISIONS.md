@@ -124,3 +124,12 @@ Record material technical decisions here. Each entry should include context, dec
 - **Decision:** Rate each traced line by its edge strength relative to its surroundings (surround suppression), and drop lines that do not stand out. Estimate importance from color difference to the image border, sharpness, and position. Importance changes how strictly texture is removed, which small background lines are kept, contour line width, shading density, and where single-line connectors may run. Both settings are 50 by default, and 0 reproduces the earlier drawings exactly.
 - **Alternatives:** Stronger denoising also blurs real edges. A minimum line length alone removes small features such as eyes. Learned segmentation is left for Prompt 14.
 - **Consequences:** Foliage, fur, and wood grain are strongly reduced in all modes. Coarse patterns with hard edges count as shapes and stay. The importance estimate does not recognize faces or objects. Project files have version 2; version 1 still opens, with both settings at 0.
+
+## ADR-016 — Color edges and a subject marked by the user
+
+- **Status:** Accepted
+- **Date:** 2026-12-23
+- **Color edges:** Before Canny edge detection, each pixel takes the strongest change among contrast-enhanced brightness and two weighted color channels (Lab). Outlines often broke where two areas have equal brightness but different colors. On by default.
+- **Marked subject:** A box drawn by the user replaces the importance estimate. It is stored relative to the image, as part of the settings, and forgotten when another image is opened.
+- **Rejected: closing gaps between line ends.** It was built and tried on the evaluation images. It joined only 3 to 14 of the contour lines per image, even with gaps of up to 4 % of the image size, with hardly any visible effect. Most interruptions came from missing color information instead.
+- **Consequences:** With color edges off and both emphasis settings at 0, drawings are identical to the baseline. Project files have version 3; older versions still open, without color edges.

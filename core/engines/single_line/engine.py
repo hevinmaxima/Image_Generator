@@ -23,7 +23,7 @@ from core.models.line_art import (
 from core.models.single_line_config import SingleLineConfig
 from core.timing import stage
 
-ENGINE_ID = "single-line/2"  # increase the number when the same settings give different results
+ENGINE_ID = "single-line/3"  # increase the number when the same settings give different results
 
 
 def generate_single_line(document: ImageDocument, config: SingleLineConfig) -> LineArtResult:

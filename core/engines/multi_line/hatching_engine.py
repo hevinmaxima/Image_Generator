@@ -11,7 +11,7 @@ from core.models.image_document import ImageDocument
 from core.models.line_art import LineArtResult, LineSegment
 from core.models.shading_config import HatchingConfig, spacing_percent
 
-ENGINE_ID = "hatching/2"  # increase the number when the same settings give different results
+ENGINE_ID = "hatching/3"  # increase the number when the same settings give different results
 
 _SMOOTHING = 3.0  # working-resolution pixels; avoids strokes broken up by fine texture
 _CROSS_START = 0.5  # darkness from which cross-hatching begins

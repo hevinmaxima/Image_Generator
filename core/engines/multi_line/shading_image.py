@@ -31,7 +31,9 @@ def measure_shading_focus(
     """Return a factor for the amount of shading: 1 on the subject, and less elsewhere."""
     if emphasis.subject_focus == 0:
         return 1.0
-    importance = measure_importance(normalize_image(document, DEFAULT_WORKING_SIZE), shape)
+    importance = measure_importance(
+        normalize_image(document, DEFAULT_WORKING_SIZE), emphasis.subject_area, shape
+    )
     # Everything from half importance on counts as the subject.
     background = 1 - np.clip(2 * importance, 0, 1)
     return 1 - emphasis.subject_focus / 100 * 0.85 * background

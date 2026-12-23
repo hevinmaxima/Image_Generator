@@ -20,8 +20,8 @@ from core.models.normalized_image import NormalizedImage
 from core.models.shading_config import HatchingConfig
 from core.models.single_line_config import SingleLineConfig
 
-TEXTURE_ONLY = EmphasisConfig(texture_reduction=60, subject_focus=0)
-FOCUS_ONLY = EmphasisConfig(texture_reduction=0, subject_focus=100)
+TEXTURE_ONLY = EmphasisConfig(texture_reduction=60, subject_focus=0, color_edges=False)
+FOCUS_ONLY = EmphasisConfig(texture_reduction=0, subject_focus=100, color_edges=False)
 
 
 def _disk_beside_texture() -> np.ndarray:
@@ -71,7 +71,10 @@ def test_texture_is_removed_and_clear_outline_kept() -> None:
 def test_more_reduction_never_keeps_more() -> None:
     image = _normalized(_disk_beside_texture())
     lengths = [
-        sum(item.line.length for item in find_outlines(image, 50, EmphasisConfig(level, 0)).kept)
+        sum(
+            item.line.length
+            for item in find_outlines(image, 50, EmphasisConfig(level, 0, False)).kept
+        )
         for level in (0, 1, 25, 50, 75, 100)
     ]
     assert lengths == sorted(lengths, reverse=True)
@@ -90,7 +93,7 @@ def test_lines_that_reach_far_are_never_texture() -> None:
 
     before = far_lines(NO_EMPHASIS)
     assert len(before) >= 3  # the disk and pieces of the bar
-    assert far_lines(EmphasisConfig(texture_reduction=100, subject_focus=0)) == before
+    assert far_lines(EmphasisConfig(100, 0, False)) == before
 
 
 # --- subject
@@ -114,7 +117,7 @@ def test_importance_is_repeatable_and_handles_unusual_images() -> None:
         measure_importance(_normalized(noise)), measure_importance(_normalized(noise))
     )
     for shape in ((1, 1, 3), (1, 500, 3), (300, 2, 3)):
-        importance = measure_importance(_normalized(np.zeros(shape, np.uint8)), (20, 30))
+        importance = measure_importance(_normalized(np.zeros(shape, np.uint8)), shape=(20, 30))
         assert importance.shape == (20, 30)
         assert np.isfinite(importance).all()
 
@@ -176,7 +179,12 @@ def test_single_line_reports_what_was_left_out() -> None:
 
 
 def test_invalid_settings_are_rejected() -> None:
-    for settings in ({"texture_reduction": 101}, {"subject_focus": -1}):
+    for settings in (
+        {"texture_reduction": 101},
+        {"subject_focus": -1},
+        {"subject_area": (0.5, 0, 0.4, 1)},
+        {"subject_area": (0, 0, 1.2, 1)},
+    ):
         with pytest.raises(ValueError, match="must"):
             EmphasisConfig(**settings)
 
@@ -186,6 +194,55 @@ def test_wide_tangle_is_treated_as_texture() -> None:
     zigzag = np.column_stack([np.repeat(x, 10), np.tile(np.r_[0:10, 10:0:-1], 100)])
     tangle = Polyline(zigzag.astype(float) + (100, 100), closed=False)
     straight = Polyline(np.column_stack([x + 100, np.full(200, 200)]).astype(float), closed=False)
-    gray = np.random.default_rng(0).integers(0, 256, (300, 400), dtype=np.uint8)
-    kept = _select([tangle, straight], gray, np.full((300, 400), 0.5, np.float32), TEXTURE_ONLY)
+    strength = np.random.default_rng(0).uniform(0, 100, (300, 400)).astype(np.float32)
+    kept = _select([tangle, straight], strength, np.full((300, 400), 0.5, np.float32), TEXTURE_ONLY)
     assert [item.line for item in kept.kept] == [straight]
+
+
+# --- color
+
+
+def _equally_bright_square() -> np.ndarray:
+    """A red square on green of the same brightness."""
+    pixels = np.full((300, 400, 3), (60, 130, 60), np.uint8)
+    pixels[80:220, 120:280] = (190, 58, 60)
+    gray = cv2.cvtColor(pixels, cv2.COLOR_RGB2GRAY)
+    assert np.ptp(gray) <= 3
+    return pixels
+
+
+def test_color_edges_outline_equally_bright_areas() -> None:
+    image = _normalized(_equally_bright_square())
+    assert find_outlines(image, 50).kept == []
+    (outline,) = find_outlines(image, 50, EmphasisConfig(0, 0, color_edges=True)).kept
+    assert outline.line.closed
+    np.testing.assert_allclose(outline.line.points.min(axis=0), (120, 80), atol=2)
+    np.testing.assert_allclose(outline.line.points.max(axis=0), (280, 220), atol=2)
+
+
+def test_color_edges_do_not_change_gray_images() -> None:
+    image = _normalized(_disk_beside_texture())
+    plain = find_outlines(image, 50).to_mask(image)
+    color = find_outlines(image, 50, EmphasisConfig(0, 0, color_edges=True)).to_mask(image)
+    # OpenCV extends images differently in the two cases, which can affect the outermost pixels.
+    np.testing.assert_array_equal(plain[3:-3, 3:-3], color[3:-3, 3:-3])
+
+
+# --- area marked by the user
+
+
+def test_marked_area_replaces_the_estimate() -> None:
+    image = _normalized(_red_square((290, 190)))
+    importance = measure_importance(image, (0.1, 0.2, 0.3, 0.6))
+    assert importance.shape == (300, 400)
+    assert importance[60:180, 40:120].min() > 0.99
+    assert importance[150:230, 250:330].max() < 0.01
+
+
+def test_marked_area_keeps_its_detail_and_simplifies_the_rest() -> None:
+    pixels = _subject_with_background_marks().pixels.copy()
+    image = _normalized(pixels)
+    marked = EmphasisConfig(0, 100, False, subject_area=(0, 0, 1, 0.12))
+    kept = [item.line.points[:, 1].mean() for item in find_outlines(image, 50, marked).kept]
+    assert sum(y < 30 for y in kept) >= 9  # the small marks at the top
+    assert sum(y > 270 for y in kept) == 0  # the same marks at the bottom

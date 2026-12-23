@@ -47,8 +47,11 @@ def config_from_json(text: str) -> ProjectConfig:
     """Raises ValueError, TypeError, or KeyError for invalid data."""
     data = json.loads(text)
     mode = GenerationMode(data.pop("mode"))
-    # Projects from before these settings existed were made without them.
-    emphasis = EmphasisConfig(**data.pop("emphasis", asdict(NO_EMPHASIS)))
+    # Projects from before some of these settings existed were made without them.
+    values = asdict(NO_EMPHASIS) | data.pop("emphasis", {})
+    if values["subject_area"] is not None:
+        values["subject_area"] = tuple(map(float, values["subject_area"]))
+    emphasis = EmphasisConfig(**values)
     if mode is GenerationMode.SINGLE_LINE:
         costs = RouteCosts(**data.pop("costs"))
         return SingleLineConfig(**data, costs=costs, emphasis=emphasis)

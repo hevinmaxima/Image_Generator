@@ -98,7 +98,7 @@ def plan_image_route(image: NormalizedImage, config: SingleLineConfig) -> RouteP
     disruption = 1 - measure_edge_strength(to_grayscale(image), smoothing=2)
     if config.emphasis.subject_focus:
         focus = config.emphasis.subject_focus / 100
-        disruption *= 1 + 3 * focus * measure_importance(image)
+        disruption *= 1 + 3 * focus * measure_importance(image, config.emphasis.subject_area)
     plan = plan_route(
         graph,
         disruption,

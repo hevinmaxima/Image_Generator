@@ -151,6 +151,15 @@ def detect_edges(gray: GrayImage, config: CannyConfig | None = None) -> Mask:
     )
 
 
+def detect_gradient_edges(gradients: Gradients, config: CannyConfig) -> Mask:
+    """Return a mask of thin edges like `detect_edges`, from given gradients."""
+    dx, dy = (
+        np.rint(change * _SOBEL_GAIN).clip(-32768, 32767).astype(np.int16)
+        for change in (gradients.dx, gradients.dy)
+    )
+    return cv2.Canny(dx, dy, config.low * _SOBEL_GAIN, config.high * _SOBEL_GAIN, L2gradient=True)
+
+
 def compute_gradients(gray: GrayImage) -> Gradients:
     """Measure intensity change with 3x3 Sobel filters."""
     _require_gray(gray)

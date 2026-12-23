@@ -13,7 +13,7 @@ from core.models.line_art import LineArtResult
 from core.models.shading_config import FlowConfig, spacing_percent
 from core.timing import stage
 
-ENGINE_ID = "flow/2"  # increase the number when the same settings give different results
+ENGINE_ID = "flow/3"  # increase the number when the same settings give different results
 
 _MIN_WEIGHT = 0.2  # lighter areas stay empty
 _SMOOTHING = 2.0  # working-resolution pixels

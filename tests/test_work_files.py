@@ -248,3 +248,19 @@ def test_export_dialog_shows_relevant_settings(studios: Callable[[], Studio]) ->
         True,
         1500,
     )
+
+
+def test_marked_subject_reaches_the_drawing_and_the_project(studios: Callable[[], Studio]) -> None:
+    studio = studios()
+    studio.open_image()
+    window = studio.window
+    area = (0.2, 0.25, 0.7, 0.75)
+    window.settings_panel.mark_button.click()
+    window.workspace.source_viewer.area_marked.emit(area)
+    studio.generate()
+    studio.save()
+    other = studios()
+    other.open_project()
+    assert other.window.settings_panel.config().emphasis.subject_area == area
+    other.open_image()  # a new image starts without a marked subject
+    assert other.window.settings_panel.config().emphasis.subject_area is None

@@ -23,7 +23,9 @@ from core.storage.project_store import ProjectError, open_project, save_project
 from core.storage.serialization import config_from_json, config_to_json
 
 CONFIGS: list[ProjectConfig] = [
-    MultiLineConfig(ContourConfig(detail=33), emphasis=EmphasisConfig(10, 90)),
+    MultiLineConfig(
+        ContourConfig(detail=33), emphasis=EmphasisConfig(10, 90, False, (0.1, 0.25, 0.5, 1.0))
+    ),
     MultiLineConfig(None, FlowConfig(density=70, max_length_percent=5)),
     MultiLineConfig(ContourConfig(), HatchingConfig(angle=120, cross=True)),
     SingleLineConfig(detail=12, min_component_percent=9),

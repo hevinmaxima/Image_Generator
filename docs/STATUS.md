@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** LineArt Studio  
-**Current phase:** Phase 3 approved; Baseline benchmark approved; texture reduction and subject focus implemented, awaiting user review  
+**Current phase:** Phase 3 approved; Baseline benchmark approved; texture reduction, subject focus, color edges, and subject marking implemented, awaiting user review  
 **Last updated:** 2026-12-23
 
 ## Completed
@@ -25,6 +25,7 @@
 - Export and projects (Prompt 12): validated SVG export, PNG export with size and background options, and `.lineart` project files with save, save as, and open. Automated suite: 421 tests passing on Python 3.14.
 - Baseline benchmark (Prompt 13): stage timing, the `tools.benchmark` command, and the report in `docs/BENCHMARK.md`. Automated suite: 426 tests passing on Python 3.14.
 - Texture reduction and subject focus for all styles, following the benchmark's first two recommendations. Automated suite: 440 tests passing on Python 3.14.
+- Color edges, and marking the subject by hand. Automated suite: 449 tests passing on Python 3.14.
 
 ### Export measurements
 For the motorcycle photo: SVG in about 0.1 s (75 KB single-line, 215 KB flow lines). PNG in 0.3 to 0.5 s at 1100 px, 1.4 to 2.3 s at 3000 px, and 4 to 7 s at 10000 px.
@@ -104,8 +105,7 @@ Default settings (detail 30, pieces of at least 5 %) on the same photos, at 451 
 ## Current limitations
 - Generation cannot be cancelled; opening another image discards its result.
 - The evaluation set has only one high-resolution photo, and nobody but the AI assistant has rated the results yet.
-- Edges are found by brightness only. Areas that differ in color but not in brightness get no outline.
-- The subject is estimated without recognizing faces or objects, and cannot be marked by hand.
+- The subject is estimated without recognizing faces or objects. It can be marked by hand, but only with one rectangular box.
 - Reset is visible but disabled until implemented.
 - There is no warning about unsaved changes when closing or opening something else.
 - A project whose image was moved elsewhere cannot be pointed to the new location inside the application.

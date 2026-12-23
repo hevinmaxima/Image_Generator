@@ -133,3 +133,44 @@ def test_strongly_reduced_image_is_averaged(qtbot: QtBot) -> None:
     shot = _grab(viewer).astype(float)
     assert shot.mean() == pytest.approx(127.5, abs=3)
     assert shot.std() < 35  # single samples would give about 74
+
+
+def _drag(viewer: ImageViewer, qtbot: QtBot, start: tuple[int, int], end: tuple[int, int]) -> None:
+    qtbot.mousePress(viewer, Qt.MouseButton.LeftButton, pos=QPoint(*start))
+    qtbot.mouseMove(viewer, QPoint(*end))
+    qtbot.mouseRelease(viewer, Qt.MouseButton.LeftButton, pos=QPoint(*end))
+
+
+def test_dragging_marks_an_area_relative_to_the_image(qtbot: QtBot) -> None:
+    viewer = _viewer(qtbot, _noise(400, 200))  # shown at (0, 50) with size 200 x 100
+    areas = []
+    viewer.area_marked.connect(areas.append)
+    _drag(viewer, qtbot, (20, 70), (100, 120))
+    assert areas == []  # dragging only marks after it was requested
+    viewer.set_marking(True)
+    _drag(viewer, qtbot, (100, 120), (20, 70))  # in any direction
+    assert areas.pop() == pytest.approx((0.1, 0.2, 0.5, 0.7))
+    _drag(viewer, qtbot, (150, 100), (199, 199))  # beyond the image
+    assert areas.pop() == pytest.approx((0.75, 0.5, 0.995, 1.0))
+    _drag(viewer, qtbot, (50, 100), (51, 101))
+    assert areas == []  # an accidental click
+
+
+def test_marking_works_when_zoomed_without_moving_the_image(qtbot: QtBot) -> None:
+    viewer = _viewer(qtbot, _noise(400, 400))
+    viewer.show_actual_size()
+    before = viewer.content_rect()
+    viewer.set_marking(True)
+    with qtbot.waitSignal(viewer.area_marked) as signal:
+        _drag(viewer, qtbot, (20, 40), (100, 100))
+    assert signal.args[0] == pytest.approx((0.3, 0.35, 0.5, 0.5))
+    assert viewer.content_rect() == before
+
+
+def test_marked_area_is_framed(qtbot: QtBot) -> None:
+    viewer = _viewer(qtbot, np.zeros((200, 200, 3), np.uint8))
+    assert _grab(viewer).max() == 0
+    viewer.set_area((0.25, 0.25, 0.75, 0.75))
+    shot = _grab(viewer)
+    assert shot[50, 45:155].max() == 255
+    assert shot[100, 100].max() == 0

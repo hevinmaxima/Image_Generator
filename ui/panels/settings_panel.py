@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.models.contour_config import ContourConfig
-from core.models.emphasis_config import EmphasisConfig
+from core.models.emphasis_config import Area, EmphasisConfig
 from core.models.multi_line_config import MultiLineConfig
 from core.models.shading_config import FlowConfig, HatchingConfig
 from core.models.single_line_config import SingleLineConfig
@@ -47,6 +47,8 @@ class SettingsPanel(QGroupBox):
     """
 
     generate_requested = Signal(object)  # MultiLineConfig or SingleLineConfig
+    marking_requested = Signal(bool)  # whether the user wants to mark the subject
+    subject_area_changed = Signal(object)  # Area or None
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__("Settings", parent)
@@ -110,13 +112,33 @@ class SettingsPanel(QGroupBox):
             emphasis.subject_focus,
             "Higher values simplify the background and emphasize the likely subject",
         )
+        self.color_box = QCheckBox("Use color differences")
+        self.color_box.setChecked(emphasis.color_edges)
+        self.color_box.setToolTip("Also outlines areas that differ in color but not in brightness")
+        self._subject_area: Area | None = None
+        self.mark_button = QPushButton("Mark Su&bject")
+        self.mark_button.setCheckable(True)
+        self.mark_button.setToolTip("Then drag a box around the subject in the source image")
+        self.mark_button.toggled.connect(self.marking_requested)
+        self.clear_mark_button = QPushButton("Clea&r")
+        self.clear_mark_button.clicked.connect(lambda: self.set_subject_area(None))
+        self.subject_label = QLabel()
+        self.subject_label.setWordWrap(True)
+        mark_row = QWidget()
+        mark_layout = QHBoxLayout(mark_row)
+        mark_layout.setContentsMargins(0, 0, 0, 0)
+        mark_layout.addWidget(self.mark_button)
+        mark_layout.addWidget(self.clear_mark_button)
+        self.focus_slider.valueChanged.connect(self._update_subject)
         self.emphasis_section = _section(
             *_slider_rows("&Texture reduction", self.texture_slider),
             *_slider_rows("Subject &focus", self.focus_slider),
+            self.subject_label,
+            mark_row,
+            self.color_box,
         )
 
         self.generate_button = QPushButton("&Generate")
-        self.generate_button.setEnabled(False)
         self.generate_button.clicked.connect(self._request_generation)
 
         # The settings scroll in low windows, while the button always stays visible.
@@ -151,10 +173,29 @@ class SettingsPanel(QGroupBox):
         self.style_box.currentIndexChanged.connect(self._update_sections)
         self.outlines_box.toggled.connect(self._update_sections)
         self._update_sections()
+        self.set_image_available(False)
+
+    def set_image_available(self, is_available: bool) -> None:
+        """Enable what needs a source image, and forget the area marked in the previous one."""
+        self.generate_button.setEnabled(is_available)
+        self.mark_button.setEnabled(is_available)
+        self.set_subject_area(None)
+
+    def set_subject_area(self, area: Area | None) -> None:
+        """Use a marked area, or estimate the subject if there is none."""
+        self._subject_area = area
+        self.mark_button.setChecked(False)
+        self._update_subject()
+        self.subject_area_changed.emit(area)
 
     def config(self) -> MultiLineConfig | SingleLineConfig:
         """Return the settings currently shown."""
-        emphasis = EmphasisConfig(self.texture_slider.value(), self.focus_slider.value())
+        emphasis = EmphasisConfig(
+            texture_reduction=self.texture_slider.value(),
+            subject_focus=self.focus_slider.value(),
+            color_edges=self.color_box.isChecked(),
+            subject_area=self._subject_area,
+        )
         if self._is_single_line:
             return SingleLineConfig(
                 detail=self.single_detail_slider.value(),
@@ -184,6 +225,8 @@ class SettingsPanel(QGroupBox):
         """Show the given settings."""
         self.texture_slider.setValue(config.emphasis.texture_reduction)
         self.focus_slider.setValue(config.emphasis.subject_focus)
+        self.color_box.setChecked(config.emphasis.color_edges)
+        self.set_subject_area(config.emphasis.subject_area)
         if isinstance(config, SingleLineConfig):
             self.mode_box.setCurrentText(Mode.SINGLE_LINE)
             self.single_detail_slider.setValue(config.detail)
@@ -229,6 +272,16 @@ class SettingsPanel(QGroupBox):
         self.hatching_section.setVisible(is_multi_line and self._style is Style.HATCHING)
         self.outlines_box.setVisible(has_shading)
         self.contour_section.setVisible(is_multi_line and self._uses_contours)
+
+    def _update_subject(self) -> None:
+        self.clear_mark_button.setEnabled(self._subject_area is not None)
+        if self._subject_area is None:
+            text = "The subject is estimated."
+        elif self.focus_slider.value() == 0:
+            text = "Raise Subject focus to use the marked area."
+        else:
+            text = "The marked area is the subject."
+        self.subject_label.setText(text)
 
     def _request_generation(self) -> None:
         self.generate_requested.emit(self.config())

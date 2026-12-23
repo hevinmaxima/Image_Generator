@@ -86,7 +86,8 @@ def test_single_line_mode_has_its_own_settings(panel: SettingsPanel) -> None:
     panel.min_piece_box.setValue(8)
     panel.texture_slider.setValue(20)
     panel.focus_slider.setValue(90)
-    emphasis = EmphasisConfig(texture_reduction=20, subject_focus=90)
+    panel.color_box.setChecked(False)
+    emphasis = EmphasisConfig(texture_reduction=20, subject_focus=90, color_edges=False)
     assert panel.config() == SingleLineConfig(detail=45, min_component_percent=8, emphasis=emphasis)
     for control in (panel.style_box, panel.density_slider, panel.outlines_box, panel.detail_slider):
         assert not control.isVisible()
@@ -94,3 +95,21 @@ def test_single_line_mode_has_its_own_settings(panel: SettingsPanel) -> None:
     assert isinstance(panel.config(), MultiLineConfig)
     assert panel.style_box.isVisible()
     assert not panel.min_piece_box.isVisible()
+
+
+def test_marked_subject_is_used_until_cleared_or_another_image(panel: SettingsPanel) -> None:
+    area = (0.1, 0.2, 0.5, 0.6)
+    assert not panel.mark_button.isEnabled()
+    panel.set_image_available(True)
+    panel.mark_button.click()
+    panel.set_subject_area(area)
+    assert not panel.mark_button.isChecked()
+    assert panel.config().emphasis.subject_area == area
+    assert "marked area is the subject" in panel.subject_label.text()
+    panel.focus_slider.setValue(0)
+    assert "Raise Subject focus" in panel.subject_label.text()
+    panel.clear_mark_button.click()
+    assert panel.config().emphasis.subject_area is None
+    panel.set_subject_area(area)
+    panel.set_image_available(True)
+    assert panel.config().emphasis.subject_area is None

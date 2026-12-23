@@ -122,4 +122,24 @@ Visual review by the AI assistant:
 - **Remaining flaws:** one tangle of roof tiles in the single-line temple; some real detail in cluttered places is lost, such as parts around the motorcycle's handlebars; the line from the portrait's mouth to the collar.
 - **Limit of the importance estimate:** in the portrait, the bright suit is rated above the face.
 
-Speed is not compared, because another program was using the processor during these runs.
+Speed is compared at the end of this document.
+
+## Update: color edges and marked subject
+
+Recommendation 3, closing gaps in outlines, turned out to be wrong: joining line ends had hardly any visible effect. The gaps had another cause. Edges were found by brightness only, so outlines broke where neighboring areas are equally bright.
+
+Including color fixed this at the source. Visual review by the AI assistant: the saucer in 5-object is now completely outlined, the front fender in 6-busy-scene is one clear shape, and 1-portrait gained the left shoulder and the edge of the helmet. 2-animal hardly changed. The number of lines stayed about the same.
+
+Marking the subject resolves the portrait problem noted above: with a box around the face, the face keeps its detail and stands out, while the suit becomes a light sketch. A box around the motorcycle also brings back its headlight.
+
+### Speed of the new defaults
+
+Processor time on all six images, alternating between the baseline behavior (all emphasis settings off) and the new defaults in one run, because another program was using part of the processor. Best of three runs for contours, two for single-line, and one for flow lines.
+
+| Preset | Median change | Range over the images |
+|---|---|---|
+| Contours | 20 % slower | 0.14 to 1.2 s instead of 0.16 to 0.9 s |
+| Single line | 5 % faster | 0.19 to 1.4 s instead of 0.17 to 3.0 s |
+| Flow | unchanged | 1.7 to 4.3 s instead of 1.7 to 3.8 s |
+
+The slowest single-line case, 3-architecture, went from 3.0 to 1.2 s, because its foliage no longer has to be connected.
