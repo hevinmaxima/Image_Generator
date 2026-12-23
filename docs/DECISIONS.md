@@ -63,3 +63,12 @@ Record material technical decisions here. Each entry should include context, dec
 - **Decision:** Follow the one-pixel Canny edges directly, join lines that continue each other at junctions, remove short lines, and fit lines and cubic Bezier curves (Schneider's algorithm) with sharp corners kept.
 - **Alternatives:** OpenCV `findContours` walks around both sides of a thin edge and draws every line twice. Outlines of a threshold mask avoid that but follow tone areas instead of edges.
 - **Consequences:** Lines are single strokes with few points. Quality is limited by Canny: broken or faint edges leave gaps, and texture becomes clutter. Lengths and widths are percentages of the image's longest side.
+
+## ADR-009 — Flow lines and hatching as separate multi-line strategies
+
+- **Status:** Accepted as a baseline
+- **Date:** 2026-12-23
+- **Decision:** Add flow lines (evenly spaced streamlines after Jobard and Lefer, along a multi-scale structure-tensor orientation, with spacing set by tone and edges) and straight hatching (parallel lines switched on in a fixed order as tone darkens). Cross-hatching is optional and starts at half darkness. Contours can be drawn on top of either.
+- **Curved hatching:** Not a separate option. Flow lines already are strokes that bend with local structure and get denser with tone.
+- **Alternatives:** Random stroke placement (uneven, overlapping), and one engine mixing all techniques (harder to control and test).
+- **Consequences:** The contour strategy is unchanged. Flow lines use a fixed random seed, so results are repeatable. Most of their time goes into curve fitting.

@@ -1,7 +1,11 @@
 """Generation settings."""
 
+from enum import StrEnum
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
     QDoubleSpinBox,
     QGroupBox,
     QHBoxLayout,
@@ -13,67 +17,166 @@ from PySide6.QtWidgets import (
 )
 
 from core.models.contour_config import ContourConfig
+from core.models.multi_line_config import MultiLineConfig
+from core.models.shading_config import FlowConfig, HatchingConfig
+
+
+class Style(StrEnum):
+    """Drawing styles, named as shown to the user."""
+
+    CONTOURS = "Contours"
+    FLOW = "Flow lines"
+    HATCHING = "Hatching"
 
 
 class SettingsPanel(QGroupBox):
-    """Edits the settings of the contour engine and requests generation."""
+    """Edits the settings of the multi-line strategies and requests generation.
 
-    generate_requested = Signal(object)  # ContourConfig
+    Only the settings that affect the current selection are shown.
+    """
+
+    generate_requested = Signal(object)  # MultiLineConfig
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__("Settings", parent)
         self.setMinimumWidth(220)
-        defaults = ContourConfig()
+        contours, flow, hatching = ContourConfig(), FlowConfig(), HatchingConfig()
 
-        mode = QLabel("Artistic Multi-Line: contours")
-        mode.setWordWrap(True)
+        self.style_box = QComboBox()
+        self.style_box.addItems(list(Style))
+        style_label = QLabel("Artistic Multi-Line &style")
+        style_label.setBuddy(self.style_box)
 
-        self.detail_slider = QSlider(Qt.Orientation.Horizontal)
-        self.detail_slider.setRange(0, 100)
-        self.detail_slider.setValue(defaults.detail)
-        self.detail_slider.setToolTip("Higher values also draw fainter edges")
-        detail_label = QLabel("&Detail")
-        detail_label.setBuddy(self.detail_slider)
-        detail_value = QLabel(str(defaults.detail))
-        self.detail_slider.valueChanged.connect(detail_value.setNum)
-        detail_row = QHBoxLayout()
-        detail_row.addWidget(detail_label)
-        detail_row.addStretch()
-        detail_row.addWidget(detail_value)
+        self.density_slider = _slider(flow.density, "Higher values draw more strokes")
+        self.max_length_box = _percent_box(1, 50, 1, flow.max_length_percent)
+        self.max_length_box.setToolTip("Measured against the image's longest side")
+        self.angle_slider = _slider(int(hatching.angle), "0 is horizontal, 90 is vertical", 180)
+        self.cross_box = QCheckBox("&Cross-hatch dark areas")
+        self.outlines_box = QCheckBox("Draw &outlines on top")
+        self.outlines_box.setChecked(True)
 
-        self.min_length_box = QDoubleSpinBox()
-        self.min_length_box.setRange(0, 25)
-        self.min_length_box.setSingleStep(0.5)
-        self.min_length_box.setDecimals(1)
-        self.min_length_box.setSuffix(" %")
-        self.min_length_box.setValue(defaults.min_length_percent)
+        self.detail_slider = _slider(contours.detail, "Higher values also draw fainter edges")
+        self.min_length_box = _percent_box(0, 25, 0.5, contours.min_length_percent)
         self.min_length_box.setToolTip(
-            "Shorter lines are removed. Measured against the image's longest side."
+            "Shorter outlines are removed. Measured against the image's longest side."
         )
-        min_length_label = QLabel("&Minimum line length")
-        min_length_label.setBuddy(self.min_length_box)
+
+        self.density_section = _section(*_slider_rows("De&nsity", self.density_slider))
+        self.flow_section = _section(
+            _label("Maximum stroke &length", self.max_length_box), self.max_length_box
+        )
+        self.hatching_section = _section(
+            *_slider_rows("&Angle", self.angle_slider, "°"), self.cross_box
+        )
+        self.contour_section = _section(
+            *_slider_rows("Outline &detail", self.detail_slider),
+            _label("&Minimum outline length", self.min_length_box),
+            self.min_length_box,
+        )
 
         self.generate_button = QPushButton("&Generate")
         self.generate_button.setEnabled(False)
         self.generate_button.clicked.connect(self._request_generation)
 
         layout = QVBoxLayout(self)
-        layout.addWidget(mode)
-        layout.addSpacing(8)
-        layout.addLayout(detail_row)
-        layout.addWidget(self.detail_slider)
-        layout.addSpacing(8)
-        layout.addWidget(min_length_label)
-        layout.addWidget(self.min_length_box)
-        layout.addSpacing(8)
-        layout.addWidget(self.generate_button)
+        for widget in (
+            style_label,
+            self.style_box,
+            self.density_section,
+            self.flow_section,
+            self.hatching_section,
+            self.outlines_box,
+            self.contour_section,
+            self.generate_button,
+        ):
+            layout.addWidget(widget)
         layout.addStretch()
 
-    def config(self) -> ContourConfig:
+        self.style_box.currentIndexChanged.connect(self._update_sections)
+        self.outlines_box.toggled.connect(self._update_sections)
+        self._update_sections()
+
+    def config(self) -> MultiLineConfig:
         """Return the settings currently shown."""
-        return ContourConfig(
-            detail=self.detail_slider.value(), min_length_percent=self.min_length_box.value()
-        )
+        shading: FlowConfig | HatchingConfig | None = None
+        if self._style is Style.FLOW:
+            shading = FlowConfig(
+                density=self.density_slider.value(),
+                max_length_percent=self.max_length_box.value(),
+            )
+        elif self._style is Style.HATCHING:
+            shading = HatchingConfig(
+                density=self.density_slider.value(),
+                angle=self.angle_slider.value(),
+                cross=self.cross_box.isChecked(),
+            )
+        contours = None
+        if self._uses_contours:
+            contours = ContourConfig(
+                detail=self.detail_slider.value(), min_length_percent=self.min_length_box.value()
+            )
+        return MultiLineConfig(contours=contours, shading=shading)
+
+    @property
+    def _style(self) -> Style:
+        return Style(self.style_box.currentText())
+
+    @property
+    def _uses_contours(self) -> bool:
+        return self._style is Style.CONTOURS or self.outlines_box.isChecked()
+
+    def _update_sections(self) -> None:
+        self.density_section.setVisible(self._style is not Style.CONTOURS)
+        self.flow_section.setVisible(self._style is Style.FLOW)
+        self.hatching_section.setVisible(self._style is Style.HATCHING)
+        self.outlines_box.setVisible(self._style is not Style.CONTOURS)
+        self.contour_section.setVisible(self._uses_contours)
 
     def _request_generation(self) -> None:
         self.generate_requested.emit(self.config())
+
+
+def _slider(value: int, tool_tip: str, maximum: int = 100) -> QSlider:
+    slider = QSlider(Qt.Orientation.Horizontal)
+    slider.setRange(0, maximum)
+    slider.setValue(value)
+    slider.setToolTip(tool_tip)
+    return slider
+
+
+def _percent_box(minimum: float, maximum: float, step: float, value: float) -> QDoubleSpinBox:
+    box = QDoubleSpinBox()
+    box.setRange(minimum, maximum)
+    box.setSingleStep(step)
+    box.setDecimals(1)
+    box.setSuffix(" %")
+    box.setValue(value)
+    return box
+
+
+def _label(text: str, buddy: QWidget) -> QLabel:
+    label = QLabel(text)
+    label.setBuddy(buddy)
+    return label
+
+
+def _slider_rows(text: str, slider: QSlider, unit: str = "") -> tuple[QWidget, QWidget]:
+    """Return a row with the name and current value, and the slider below it."""
+    value = QLabel(f"{slider.value()}{unit}")
+    slider.valueChanged.connect(lambda number: value.setText(f"{number}{unit}"))
+    row = QWidget()
+    layout = QHBoxLayout(row)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.addWidget(_label(text, slider))
+    layout.addStretch()
+    layout.addWidget(value)
+    return row, slider
+
+
+def _section(*widgets: QWidget) -> QWidget:
+    section = QWidget()
+    layout = QVBoxLayout(section)
+    layout.setContentsMargins(0, 4, 0, 4)
+    for widget in widgets:
+        layout.addWidget(widget)
+    return section

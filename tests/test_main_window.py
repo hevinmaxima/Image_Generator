@@ -182,7 +182,7 @@ def test_settings_reach_the_engine_and_empty_result_is_explained(
     panel = window.settings_panel
     panel.detail_slider.setValue(80)
     panel.min_length_box.setValue(3.5)
-    config = panel.config()
+    config = panel.config().contours
     assert (config.detail, config.min_length_percent) == (80, 3.5)
 
     Image.new("RGB", (50, 50)).save(tmp_path / "flat.png")
@@ -211,9 +211,20 @@ def test_generation_failure_is_reported(
     def fail(*args: object) -> None:
         raise RuntimeError("internal detail")
 
-    monkeypatch.setattr("app.app_controller.generate_contours", fail)
+    monkeypatch.setattr("app.app_controller.generate_multi_line", fail)
     _open_shape(window, qtbot, monkeypatch, tmp_path / "a.png")
     window.settings_panel.generate_button.click()
     qtbot.waitUntil(lambda: window.findChild(QMessageBox) is not None)
     assert "internal detail" not in window.findChild(QMessageBox).text()
     assert window.settings_panel.generate_button.isEnabled()
+
+
+def test_selected_style_is_generated(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _open_shape(window, qtbot, monkeypatch, tmp_path / "a.png")
+    panel = window.settings_panel
+    panel.style_box.setCurrentText("Hatching")
+    panel.generate_button.click()
+    qtbot.waitUntil(panel.generate_button.isEnabled)
+    assert int(window.workspace.generated_details.text().split()[0]) > 20

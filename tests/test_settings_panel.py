@@ -1,0 +1,74 @@
+"""Tests for the generation settings."""
+
+import pytest
+from pytestqt.qtbot import QtBot
+
+from core.models.contour_config import ContourConfig
+from core.models.multi_line_config import MultiLineConfig
+from core.models.shading_config import FlowConfig, HatchingConfig
+from ui.panels.settings_panel import SettingsPanel, Style
+
+
+@pytest.fixture
+def panel(qtbot: QtBot) -> SettingsPanel:
+    widget = SettingsPanel()
+    qtbot.addWidget(widget)
+    widget.show()
+    return widget
+
+
+@pytest.mark.parametrize(
+    ("style", "shading"),
+    [
+        (Style.CONTOURS, None),
+        (Style.FLOW, FlowConfig()),
+        (Style.HATCHING, HatchingConfig()),
+    ],
+)
+def test_each_style_starts_with_engine_defaults(
+    panel: SettingsPanel, style: Style, shading: FlowConfig | HatchingConfig | None
+) -> None:
+    panel.style_box.setCurrentText(style)
+    assert panel.config() == MultiLineConfig(ContourConfig(), shading)
+
+
+def test_every_visible_control_changes_the_settings(panel: SettingsPanel) -> None:
+    panel.style_box.setCurrentText(Style.FLOW)
+    panel.density_slider.setValue(70)
+    panel.max_length_box.setValue(5)
+    panel.outlines_box.setChecked(False)
+    assert panel.config() == MultiLineConfig(None, FlowConfig(density=70, max_length_percent=5))
+
+    panel.style_box.setCurrentText(Style.HATCHING)
+    panel.angle_slider.setValue(120)
+    panel.cross_box.setChecked(True)
+    panel.outlines_box.setChecked(True)
+    panel.detail_slider.setValue(30)
+    panel.min_length_box.setValue(4)
+    assert panel.config() == MultiLineConfig(
+        ContourConfig(detail=30, min_length_percent=4),
+        HatchingConfig(density=70, angle=120, cross=True),
+    )
+
+
+def test_only_relevant_controls_are_visible(panel: SettingsPanel) -> None:
+    controls = {
+        "density": panel.density_slider,
+        "length": panel.max_length_box,
+        "angle": panel.angle_slider,
+        "outlines": panel.outlines_box,
+        "detail": panel.detail_slider,
+    }
+
+    def visible() -> set[str]:
+        return {name for name, control in controls.items() if control.isVisible()}
+
+    assert visible() == {"detail"}
+    panel.style_box.setCurrentText(Style.FLOW)
+    assert visible() == {"density", "length", "outlines", "detail"}
+    panel.outlines_box.setChecked(False)
+    assert visible() == {"density", "length", "outlines"}
+    panel.style_box.setCurrentText(Style.HATCHING)
+    assert visible() == {"density", "angle", "outlines"}
+    panel.style_box.setCurrentText(Style.CONTOURS)  # outlines are the drawing itself here
+    assert visible() == {"detail"}

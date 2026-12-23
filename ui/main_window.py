@@ -91,7 +91,9 @@ class MainWindow(QMainWindow):
         if result.paths:
             self.show_status(" ".join(("Line art generated.", *result.notes)))
         else:
-            self.show_status("No lines found. Try more detail or a shorter minimum length.")
+            self.show_status(
+                "No lines found. Try more detail or density, or a shorter minimum length."
+            )
 
     @Slot(str)
     def _on_generation_failed(self, message: str) -> None:

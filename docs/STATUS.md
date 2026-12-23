@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** LineArt Studio  
-**Current phase:** Phase 2 approved; Phase 3 contour engine implemented, awaiting user review  
+**Current phase:** Phase 3 multi-line strategies implemented, awaiting user review  
 **Last updated:** 2026-12-23
 
 ## Completed
@@ -17,7 +17,8 @@
 - Phase 1.4 viewer navigation: fit, actual size, cursor-centered wheel zoom, drag to pan, and reset view.
 - Phase 1.5 review: fixed images rejected because of damaged EXIF data, UI errors missing from the log, and window freezes with very large images; added dependency-boundary tests. Automated suite: 60 tests passing on Python 3.12, 3.13, and 3.14.
 - Phase 2 foundation (Prompt 06): normalized image, grayscale, denoising, contrast, thresholds, Canny, Sobel, and the `tools.inspect_stages` preview tool.
-- Phase 3 contour engine (Prompt 07): edge tracing, length filter, curve fitting, geometry validation, SVG path data, a Generate button with detail and minimum-length controls, and linked previews. Automated suite: 152 tests passing on Python 3.14.
+- Phase 3 contour engine (Prompt 07): edge tracing, length filter, curve fitting, geometry validation, SVG path data, a Generate button with detail and minimum-length controls, and linked previews.
+- Phase 3 flow lines and hatching (Prompt 08): style selector, density, stroke length, angle, optional cross-hatching, and optional outlines on top. Automated suite: 191 tests passing on Python 3.14.
 
 ### Phase 2 measurements
 Median of 7 runs from a 24-megapixel image on an Intel i7-6700, for all stages together: 40 ms at 512 px, 43 ms at 1024 px, 80 ms at 2048 px. Loading the file is not included.
@@ -37,12 +38,20 @@ Compared on scikit-image sample photos (portrait, cat, cup, rocket, motorcycle) 
 - Outlines have gaps where the source edge is faint, and all lines have the same width.
 - Generation took 0.1 to 0.8 s for these photos (up to 741 px wide) and about 3 s for an extremely textured 36-megapixel image.
 
+### Phase 3 flow and hatching review
+Compared on five scikit-image sample photos (portrait, cat, cup, rocket, motorcycle); the cat was not re-rendered after the final flow tuning.
+- Both strategies add depth that contours alone lack. Flow lines suit rounded objects; hatching separates light and dark clearly.
+- Dark or evenly toned backgrounds fill with strokes that compete with the subject, as in the rocket photo. There is no subject detection.
+- Flow lines form small whirls in lattice-like or finely textured areas, and wander over irregular texture.
+- Fine facial features come from the contours; neither shading strategy draws them well.
+- All strokes of a layer have the same width.
+- With default density, flow lines took about 2 to 3.5 s and hatching under 1 s, including outlines. Maximum-density flow lines on an extremely textured image took about 7 s.
+
 ## In progress
 - None.
 
 ## Not started
 - Skeletonization (Prompt 09), which the development plan lists under Phase 2.
-- Multi-line flow lines and shading (Prompt 08).
 - Single-line engine.
 - Export and project persistence.
 
@@ -63,4 +72,4 @@ Compared on scikit-image sample photos (portrait, cat, cup, rocket, motorcycle) 
 - Exact hardware requirements are unknown until representative workloads are benchmarked.
 
 ## Next approved task
-None approved yet. Next in sequence: `prompts/08_MULTILINE_FLOW_AND_SHADING.md`, awaiting user instruction.
+None approved yet. Next in sequence: `prompts/09_SINGLELINE_GRAPH.md`, awaiting user instruction.

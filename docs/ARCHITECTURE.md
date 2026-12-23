@@ -103,7 +103,7 @@ Common conceptual interface:
 
 `BaseLineArtEngine.generate(image_document, generation_config, progress_callback=None) -> LineArtResult`
 
-Until a second engine exists there is no base class: the contour engine is the function `generate_contours(document, config) -> LineArtResult`. Generated coordinates are in source-image pixels.
+The multi-line engine is the function `generate_multi_line(document, config) -> LineArtResult`. It runs independent strategies (contours, flow lines, hatching), each with its own configuration, and stacks their layers. A shared interface will be defined when the single-line engine exists. Generated coordinates are in source-image pixels.
 
 The exact typing/signature should be selected during implementation and documented. Engines should be deterministic when their algorithms and random seeds allow it.
 

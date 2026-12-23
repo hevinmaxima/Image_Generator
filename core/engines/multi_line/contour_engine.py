@@ -1,8 +1,6 @@
 """Contour-based multi-line art: the first, baseline strategy."""
 
-from core.geometry.curve_fitting import fit_segments
-from core.geometry.polyline import Polyline
-from core.geometry.validation import find_problems
+from core.engines.multi_line.assembly import PathBuilder, build_result
 from core.image.edge_tracing import trace_edges
 from core.image.normalization import normalize_image
 from core.image.operations import (
@@ -15,24 +13,9 @@ from core.image.operations import (
 )
 from core.models.contour_config import ContourConfig
 from core.models.image_document import ImageDocument
-from core.models.line_art import (
-    CubicSegment,
-    GenerationMode,
-    LineArtResult,
-    LineSegment,
-    PathData,
-    Point,
-    Segment,
-)
+from core.models.line_art import LineArtResult
 
 ENGINE_ID = "contour/1"  # increase the number when the same settings give different results
-
-_FIT_TOLERANCE = 1.0  # working-resolution pixels
-_BOUNDS_MARGIN = 2.0  # working-resolution pixels a fitted curve may swing past the border
-
-
-class GenerationError(Exception):
-    """Line art could not be generated correctly."""
 
 
 def generate_contours(document: ImageDocument, config: ContourConfig) -> LineArtResult:
@@ -51,20 +34,11 @@ def generate_contours(document: ImageDocument, config: ContourConfig) -> LineArt
         notes.append(f"Only the {config.max_paths} longest of {len(lines)} lines were kept.")
         lines = sorted(lines, key=lambda line: line.length, reverse=True)[: config.max_paths]
 
-    scale = (document.width / image.width, document.height / image.height)
-    stroke_width = max(document.width, document.height) * config.line_width_percent / 100
-    result = LineArtResult(
-        width=document.width,
-        height=document.height,
-        mode=GenerationMode.MULTI_LINE,
-        engine=ENGINE_ID,
-        paths=tuple(_to_path(line, scale, stroke_width) for line in lines),
-        notes=tuple(notes),
+    builder = PathBuilder(
+        document, (image.width, image.height), config.line_width_percent, "contours"
     )
-    problems = find_problems(result, margin=_BOUNDS_MARGIN * max(scale))
-    if problems:
-        raise GenerationError("; ".join(problems[:5]))
-    return result
+    paths = [builder.from_polyline(line) for line in lines]
+    return build_result(document, ENGINE_ID, paths, notes, builder.bounds_margin)
 
 
 def _denoise_config(detail: int) -> DenoiseConfig:
@@ -76,19 +50,3 @@ def _canny_config(detail: int) -> CannyConfig:
     # Equal slider steps change the threshold by equal ratios; 24 in the middle.
     high = 58 * (10 / 58) ** (detail / 100)
     return CannyConfig(low=0.4 * high, high=high)
-
-
-def _to_path(line: Polyline, scale: tuple[float, float], stroke_width: float) -> PathData:
-    def convert(point: Point) -> Point:
-        # Pixel (0, 0) covers the area from 0 to 1, so its center is at 0.5.
-        return (point[0] + 0.5) * scale[0], (point[1] + 0.5) * scale[1]
-
-    start, segments = fit_segments(line, _FIT_TOLERANCE)
-    converted: list[Segment] = []
-    for segment in segments:
-        if isinstance(segment, CubicSegment):
-            points = (segment.control1, segment.control2, segment.end)
-            converted.append(CubicSegment(*(convert(point) for point in points)))
-        else:
-            converted.append(LineSegment(convert(segment.end)))
-    return PathData(convert(start), tuple(converted), line.closed, stroke_width, "contours")
