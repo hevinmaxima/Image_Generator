@@ -52,6 +52,12 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
+To inspect the image-processing stages for a photo, run the command below. It saves a picture of each stage and an `overview.png` in `exports/stages/<photo name>`, which Git ignores:
+
+```powershell
+uv run python -m tools.inspect_stages "C:\path\to\photo.jpg"
+```
+
 ## Getting started with Claude
 
 1. Create or open a project folder named `LineArtStudio`.

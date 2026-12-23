@@ -46,3 +46,12 @@ Record material technical decisions here. Each entry should include context, dec
 - **Decision:** Use uv with bounded dependencies in `pyproject.toml` and exact versions in `uv.lock`. Build with setuptools, listing the `app`, `core`, and `ui` packages explicitly.
 - **Alternatives:** pip with requirements files (no built-in lock); a `src/lineart_studio` package (avoids generic top-level names but departs from the documented layout).
 - **Consequences:** Setup is reproducible with `uv sync`. New top-level packages must be added to `pyproject.toml`. The generic package names are acceptable for an application but not for a published library.
+
+## ADR-007 — Baseline image-processing methods
+
+- **Status:** Accepted as a baseline; revisit with evidence from generated line art
+- **Date:** 2026-12-23
+- **Decision:** Use `opencv-python-headless` with a bilateral filter for denoising, CLAHE for contrast, adaptive/Otsu/fixed thresholds, Canny edges, and 3x3 Sobel gradients. Process at 1024 pixels on the longest side by default.
+- **Reason:** The bilateral filter reduces noise while keeping the edges that later become lines. Denoising runs before CLAHE because CLAHE amplifies noise. The headless OpenCV build avoids shipping a second GUI toolkit beside Qt.
+- **Alternatives:** Gaussian blur (softens edges), median filter (rounds corners and removes thin lines), non-local means (much slower).
+- **Consequences:** Settings measured in pixels depend on the working size. Sobel and Canny share one unit, gray levels per pixel.

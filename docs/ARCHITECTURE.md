@@ -38,6 +38,7 @@ LineArtStudio/
 │   ├── geometry/
 │   ├── exporters/
 │   └── storage/
+├── tools/            (developer tools, not packaged)
 ├── tests/
 ├── docs/
 └── prompts/
@@ -93,6 +94,7 @@ Prefer immutable or carefully controlled data objects for results. Use NumPy arr
 - Image loading and normalization.
 - Preprocessing.
 - Feature extraction.
+- `normalize_image` turns an `ImageDocument` into a `NormalizedImage` (opaque RGB at working resolution), the common input of all processing. `operations.py` holds independent functions with one validated settings class each; callers choose the order.
 - Optional segmentation interface.
 - No dependency on UI widgets or exporters.
 

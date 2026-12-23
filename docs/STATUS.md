@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** LineArt Studio  
-**Current phase:** Phase 1 in progress; Phase 1 review complete; awaiting user approval of the phase gate  
+**Current phase:** Phase 1 approved; Phase 2 image-processing foundation implemented, awaiting user review  
 **Last updated:** 2026-12-23
 
 ## Completed
@@ -16,17 +16,30 @@
 - Phase 1.3 image import and preview: background loading, EXIF orientation, 8-bit RGB/RGBA normalization, error messages, and a fitted preview. Checked manually by the user.
 - Phase 1.4 viewer navigation: fit, actual size, cursor-centered wheel zoom, drag to pan, and reset view.
 - Phase 1.5 review: fixed images rejected because of damaged EXIF data, UI errors missing from the log, and window freezes with very large images; added dependency-boundary tests. Automated suite: 60 tests passing on Python 3.12, 3.13, and 3.14.
+- Phase 2 foundation (Prompt 06): normalized image, grayscale, denoising, contrast, thresholds, Canny, Sobel, and the `tools.inspect_stages` preview tool. Automated suite: 111 tests passing on Python 3.14.
+
+### Phase 2 measurements
+Median of 7 runs from a 24-megapixel image on an Intel i7-6700, for all stages together: 40 ms at 512 px, 43 ms at 1024 px, 80 ms at 2048 px. Loading the file is not included.
+
+### Phase 2 photo review
+Default settings on four scikit-image sample photos (portrait, cat, coffee cup, rocket at dusk), all 451 to 640 px wide:
+- Canny gives clean, recognizable outlines for the portrait, cup, and rocket.
+- Fur and wood grain become many short edges; contour filtering will have to deal with them.
+- Denoising removes thin, low-contrast structures, such as part of a lattice tower and some whiskers.
+- Otsu fails under uneven lighting; the adaptive threshold copes better but adds specks in textured areas.
 
 ## In progress
 - None.
 
 ## Not started
-- Image-processing algorithms.
+- Contour extraction (Prompt 07) and skeletonization (Prompt 09), which the development plan lists under Phase 2.
 - Multi-line engine.
 - Single-line engine.
 - Export and project persistence.
 
 ## Current limitations
+- Image processing is not connected to the application window yet.
+- The photo review did not include high-resolution photos, landscapes, or buildings.
 - Save Project, Export, and Reset are visible but disabled until implemented.
 - Embedded color profiles are ignored, so wide-gamut photos may look slightly different.
 - 16-bit images are reduced to 8-bit, and only the first frame of an animated image is used.
@@ -41,4 +54,4 @@
 - Exact hardware requirements are unknown until representative workloads are benchmarked.
 
 ## Next approved task
-None approved yet. Next in sequence: `prompts/06_IMAGE_PROCESSING_FOUNDATION.md`, awaiting user instruction. Do not implement image-generation algorithms yet.
+None approved yet. Next in sequence: `prompts/07_MULTILINE_CONTOURS.md`, awaiting user instruction. Do not implement image-generation algorithms yet.
