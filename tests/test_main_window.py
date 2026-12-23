@@ -82,7 +82,7 @@ def test_open_action_displays_image_and_details(
     details = window.workspace.source_details.text()
     assert "60 × 30 px" in details
     assert path.name in details
-    assert window.workspace.source_viewer.image_rect().size().toTuple() == (60, 30)
+    assert window.workspace.source_viewer.content_rect().size().toTuple() == (60, 30)
     assert window.width() == window_width
 
 
@@ -140,3 +140,80 @@ def test_view_actions_follow_viewer_state(
     window.reset_view_action.trigger()
     assert window.zoom_label.text() == fitted
     assert not window.zoom_out_action.isEnabled()
+
+
+def _open_shape(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, path: Path
+) -> None:
+    image = Image.new("RGB", (900, 600), "white")
+    image.paste((30, 30, 30), (200, 150, 700, 450))
+    image.save(path)
+    _choose(monkeypatch, str(path))
+    window.open_action.trigger()
+    qtbot.waitUntil(lambda: path.name in window.workspace.source_details.text())
+
+
+def test_generate_shows_line_art_with_linked_views(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    button = window.settings_panel.generate_button
+    assert not button.isEnabled()
+    _open_shape(window, qtbot, monkeypatch, tmp_path / "a.png")
+    source = window.workspace.source_viewer
+    generated = window.workspace.generated_viewer
+    window.actual_size_action.trigger()
+
+    button.click()
+    assert not button.isEnabled()
+    qtbot.waitUntil(button.isEnabled)
+
+    assert window.workspace.generated_details.text() == "1 line"
+    assert source.transform.scale == generated.transform.scale == 1.0
+    generated.zoom_in()
+    assert source.transform.scale == generated.transform.scale == 1.25
+    window.reset_view_action.trigger()
+    assert generated.transform.is_fitted
+
+
+def test_settings_reach_the_engine_and_empty_result_is_explained(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _open_shape(window, qtbot, monkeypatch, tmp_path / "a.png")
+    panel = window.settings_panel
+    panel.detail_slider.setValue(80)
+    panel.min_length_box.setValue(3.5)
+    config = panel.config()
+    assert (config.detail, config.min_length_percent) == (80, 3.5)
+
+    Image.new("RGB", (50, 50)).save(tmp_path / "flat.png")
+    _choose(monkeypatch, str(tmp_path / "flat.png"))
+    window.open_action.trigger()
+    qtbot.waitUntil(lambda: "flat.png" in window.workspace.source_details.text())
+    panel.generate_button.click()
+    qtbot.waitUntil(panel.generate_button.isEnabled)
+    assert "No lines found" in window.status_label.text()
+
+
+def test_opening_another_image_discards_old_line_art(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _open_shape(window, qtbot, monkeypatch, tmp_path / "a.png")
+    window.settings_panel.generate_button.click()
+    _open_shape(window, qtbot, monkeypatch, tmp_path / "b.png")
+    qtbot.wait(300)
+    assert window.workspace.generated_viewer.transform is None
+    assert window.settings_panel.generate_button.isEnabled()
+
+
+def test_generation_failure_is_reported(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def fail(*args: object) -> None:
+        raise RuntimeError("internal detail")
+
+    monkeypatch.setattr("app.app_controller.generate_contours", fail)
+    _open_shape(window, qtbot, monkeypatch, tmp_path / "a.png")
+    window.settings_panel.generate_button.click()
+    qtbot.waitUntil(lambda: window.findChild(QMessageBox) is not None)
+    assert "internal detail" not in window.findChild(QMessageBox).text()
+    assert window.settings_panel.generate_button.isEnabled()

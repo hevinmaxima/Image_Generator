@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** LineArt Studio  
-**Current phase:** Phase 1 approved; Phase 2 image-processing foundation implemented, awaiting user review  
+**Current phase:** Phase 2 approved; Phase 3 contour engine implemented, awaiting user review  
 **Last updated:** 2026-12-23
 
 ## Completed
@@ -16,7 +16,8 @@
 - Phase 1.3 image import and preview: background loading, EXIF orientation, 8-bit RGB/RGBA normalization, error messages, and a fitted preview. Checked manually by the user.
 - Phase 1.4 viewer navigation: fit, actual size, cursor-centered wheel zoom, drag to pan, and reset view.
 - Phase 1.5 review: fixed images rejected because of damaged EXIF data, UI errors missing from the log, and window freezes with very large images; added dependency-boundary tests. Automated suite: 60 tests passing on Python 3.12, 3.13, and 3.14.
-- Phase 2 foundation (Prompt 06): normalized image, grayscale, denoising, contrast, thresholds, Canny, Sobel, and the `tools.inspect_stages` preview tool. Automated suite: 111 tests passing on Python 3.14.
+- Phase 2 foundation (Prompt 06): normalized image, grayscale, denoising, contrast, thresholds, Canny, Sobel, and the `tools.inspect_stages` preview tool.
+- Phase 3 contour engine (Prompt 07): edge tracing, length filter, curve fitting, geometry validation, SVG path data, a Generate button with detail and minimum-length controls, and linked previews. Automated suite: 152 tests passing on Python 3.14.
 
 ### Phase 2 measurements
 Median of 7 runs from a 24-megapixel image on an Intel i7-6700, for all stages together: 40 ms at 512 px, 43 ms at 1024 px, 80 ms at 2048 px. Loading the file is not included.
@@ -28,17 +29,25 @@ Default settings on four scikit-image sample photos (portrait, cat, coffee cup, 
 - Denoising removes thin, low-contrast structures, such as part of a lattice tower and some whiskers.
 - Otsu fails under uneven lighting; the adaptive threshold copes better but adds specks in textured areas.
 
+### Phase 3 contour review
+Compared on scikit-image sample photos (portrait, cat, cup, rocket, motorcycle) at several detail and length settings. This is a first baseline, not a finished illustration.
+- Large shapes are recognizable with smooth, single strokes; the motorcycle, cup, and portrait work best.
+- Fur, wood grain, and foliage remain cluttered. A minimum length of 5 % removes much of it but also loses real detail.
+- Faces are harsh: small features such as eyes are incomplete, and soft shading can appear as hard lines.
+- Outlines have gaps where the source edge is faint, and all lines have the same width.
+- Generation took 0.1 to 0.8 s for these photos (up to 741 px wide) and about 3 s for an extremely textured 36-megapixel image.
+
 ## In progress
 - None.
 
 ## Not started
-- Contour extraction (Prompt 07) and skeletonization (Prompt 09), which the development plan lists under Phase 2.
-- Multi-line engine.
+- Skeletonization (Prompt 09), which the development plan lists under Phase 2.
+- Multi-line flow lines and shading (Prompt 08).
 - Single-line engine.
 - Export and project persistence.
 
 ## Current limitations
-- Image processing is not connected to the application window yet.
+- Generation cannot be cancelled; opening another image discards its result.
 - The photo review did not include high-resolution photos, landscapes, or buildings.
 - Save Project, Export, and Reset are visible but disabled until implemented.
 - Embedded color profiles are ignored, so wide-gamut photos may look slightly different.
@@ -54,4 +63,4 @@ Default settings on four scikit-image sample photos (portrait, cat, coffee cup, 
 - Exact hardware requirements are unknown until representative workloads are benchmarked.
 
 ## Next approved task
-None approved yet. Next in sequence: `prompts/07_MULTILINE_CONTOURS.md`, awaiting user instruction. Do not implement image-generation algorithms yet.
+None approved yet. Next in sequence: `prompts/08_MULTILINE_FLOW_AND_SHADING.md`, awaiting user instruction.

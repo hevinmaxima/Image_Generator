@@ -42,7 +42,7 @@ uv sync                  # create .venv and install the locked dependencies
 uv run python main.py    # start the application
 ```
 
-You can open JPG, PNG, WebP, and BMP images, zoom with the mouse wheel or View menu, and drag to pan. Saving, exporting, and generation are not implemented yet. Logs are written to `%LOCALAPPDATA%\LineArtStudio\logs`.
+You can open JPG, PNG, WebP, and BMP images, zoom with the mouse wheel or View menu, and drag to pan. Choose Generate to turn the image into contour-based line art; Detail and Minimum line length control how much is drawn. Single-line generation, saving, and exporting are not implemented yet. Logs are written to `%LOCALAPPDATA%\LineArtStudio\logs`.
 
 Development checks:
 

@@ -103,6 +103,8 @@ Common conceptual interface:
 
 `BaseLineArtEngine.generate(image_document, generation_config, progress_callback=None) -> LineArtResult`
 
+Until a second engine exists there is no base class: the contour engine is the function `generate_contours(document, config) -> LineArtResult`. Generated coordinates are in source-image pixels.
+
 The exact typing/signature should be selected during implementation and documented. Engines should be deterministic when their algorithms and random seeds allow it.
 
 `SingleLineEngine`
@@ -146,7 +148,7 @@ Core algorithms must not import the UI or application controller. Avoid circular
 
 - Image processing must not block the Qt UI thread.
 - Select a suitable worker mechanism after checking the workload: Qt worker thread, process pool, or another appropriate approach.
-- Image loading uses one worker thread in `AppController`; results return to the UI thread through a queued Qt signal, and results of superseded requests are discarded.
+- Image loading and generation share one worker thread in `AppController`; results return to the UI thread through a queued Qt signal, and results of superseded requests are discarded.
 - Do not pass live QWidget instances into worker code.
 - Define cancellation and error propagation behavior.
 - Keep progress updates thread-safe.

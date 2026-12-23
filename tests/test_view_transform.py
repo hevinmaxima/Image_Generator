@@ -73,3 +73,15 @@ def test_resize_refits_fitted_image_and_survives_empty_view() -> None:
     view.resize_view((250, 400))
     assert view.scale == 0.25
     assert view.offset == (0, 75)
+
+
+def test_match_copies_view_between_different_view_sizes() -> None:
+    first, second = (ViewTransform((2000, 1000), size) for size in ((500, 500), (500, 460)))
+    first.zoom_to(1.0)
+    first.pan_by(120, 30)
+    second.match(first)
+    assert second.scale == 1.0
+    assert second.to_image(250, 230) == pytest.approx(first.to_image(250, 250))
+    first.fit()
+    second.match(first)
+    assert second.is_fitted

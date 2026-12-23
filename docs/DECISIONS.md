@@ -55,3 +55,11 @@ Record material technical decisions here. Each entry should include context, dec
 - **Reason:** The bilateral filter reduces noise while keeping the edges that later become lines. Denoising runs before CLAHE because CLAHE amplifies noise. The headless OpenCV build avoids shipping a second GUI toolkit beside Qt.
 - **Alternatives:** Gaussian blur (softens edges), median filter (rounds corners and removes thin lines), non-local means (much slower).
 - **Consequences:** Settings measured in pixels depend on the working size. Sobel and Canny share one unit, gray levels per pixel.
+
+## ADR-008 — Trace edge centers for the first multi-line engine
+
+- **Status:** Accepted as a baseline
+- **Date:** 2026-12-23
+- **Decision:** Follow the one-pixel Canny edges directly, join lines that continue each other at junctions, remove short lines, and fit lines and cubic Bezier curves (Schneider's algorithm) with sharp corners kept.
+- **Alternatives:** OpenCV `findContours` walks around both sides of a thin edge and draws every line twice. Outlines of a threshold mask avoid that but follow tone areas instead of edges.
+- **Consequences:** Lines are single strokes with few points. Quality is limited by Canny: broken or faint edges leave gaps, and texture becomes clutter. Lengths and widths are percentages of the image's longest side.

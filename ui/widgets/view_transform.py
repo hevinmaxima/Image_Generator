@@ -82,6 +82,17 @@ class ViewTransform:
         self.offset = (x - center[0] * self.scale, y - center[1] * self.scale)
         self._constrain_offset()
 
+    def match(self, other: "ViewTransform") -> None:
+        """Take over the scale and center of a view of equally sized content."""
+        if other.is_fitted:
+            self.fit()
+            return
+        center = other.to_image(*other._view_center())
+        self.zoom_to(other.scale)
+        x, y = self._view_center()
+        self.offset = (x - center[0] * self.scale, y - center[1] * self.scale)
+        self._constrain_offset()
+
     def to_image(self, x: float, y: float) -> tuple[float, float]:
         """Convert a view position to image coordinates."""
         return (x - self.offset[0]) / self.scale, (y - self.offset[1]) / self.scale

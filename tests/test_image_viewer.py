@@ -24,7 +24,7 @@ def test_image_is_painted_undistorted_with_correct_colors(qtbot: QtBot, channels
     viewer.resize(200, 200)
     viewer.set_document(ImageDocument(pixels, Path("a.png"), "PNG"))
 
-    target = viewer.image_rect()
+    target = viewer.content_rect()
     assert target.width() / target.height() == pytest.approx(401 / 200, rel=0.02)
     shot = viewer.grab().toImage()
     middle = round(target.center().y())
@@ -74,13 +74,13 @@ def test_actual_size_shows_exact_pixels_after_dragging(qtbot: QtBot) -> None:
     pixels = _noise(401, 301)
     viewer = _viewer(qtbot, pixels)
     viewer.show_actual_size()
-    before = viewer.image_rect().topLeft().toPoint()
+    before = viewer.content_rect().topLeft().toPoint()
 
     qtbot.mousePress(viewer, Qt.MouseButton.LeftButton, pos=QPoint(100, 100))
     qtbot.mouseMove(viewer, QPoint(70, 85))
     qtbot.mouseRelease(viewer, Qt.MouseButton.LeftButton, pos=QPoint(70, 85))
 
-    corner = viewer.image_rect().topLeft().toPoint()
+    corner = viewer.content_rect().topLeft().toPoint()
     assert corner - before == QPoint(-30, -15)
     left, top = -corner.x(), -corner.y()
     np.testing.assert_array_equal(_grab(viewer), pixels[top : top + 200, left : left + 200])
@@ -112,9 +112,9 @@ def test_new_image_and_resize_restore_or_keep_fit(qtbot: QtBot) -> None:
     viewer = _viewer(qtbot, _noise(400, 400))
     viewer.show_actual_size()
     viewer.set_document(ImageDocument(_noise(800, 400), Path("b.png"), "PNG"))
-    assert viewer.image_rect().getRect() == (0, 50, 200, 100)
+    assert viewer.content_rect().getRect() == (0, 50, 200, 100)
     viewer.resize(400, 400)
-    assert viewer.image_rect().getRect() == (0, 100, 400, 200)
+    assert viewer.content_rect().getRect() == (0, 100, 400, 200)
 
 
 def test_navigation_without_image_is_ignored(qtbot: QtBot) -> None:

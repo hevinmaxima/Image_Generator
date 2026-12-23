@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QFileDialog, QLabel, QMainWindow, QMessageBox, QSp
 
 from app.app_controller import AppController
 from core.models.image_document import ImageDocument
+from core.models.line_art import LineArtResult
 from ui.panels.settings_panel import SettingsPanel
 from ui.widgets.preview_workspace import PreviewWorkspace
 
@@ -43,6 +44,10 @@ class MainWindow(QMainWindow):
         controller.image_loading.connect(self._on_image_loading)
         controller.image_loaded.connect(self._on_image_loaded)
         controller.image_failed.connect(self._on_image_failed)
+        self.settings_panel.generate_requested.connect(controller.generate)
+        controller.generation_started.connect(self._on_generation_started)
+        controller.generation_finished.connect(self._on_generation_finished)
+        controller.generation_failed.connect(self._on_generation_failed)
 
     def show_status(self, message: str) -> None:
         """Show a lasting message in the status area."""
@@ -66,14 +71,38 @@ class MainWindow(QMainWindow):
     @Slot(object)
     def _on_image_loaded(self, document: ImageDocument) -> None:
         self.workspace.show_source(document)
+        self.settings_panel.generate_button.setEnabled(True)
         self.show_status(f"Opened {document.source_path.name}")
 
     @Slot(str)
     def _on_image_failed(self, message: str) -> None:
         self.show_status("The image could not be opened")
+        self._show_warning("Open Image", message)
+
+    @Slot()
+    def _on_generation_started(self) -> None:
+        self.settings_panel.generate_button.setEnabled(False)
+        self.show_status("Generating line art…")
+
+    @Slot(object)
+    def _on_generation_finished(self, result: LineArtResult) -> None:
+        self.settings_panel.generate_button.setEnabled(True)
+        self.workspace.show_result(result)
+        if result.paths:
+            self.show_status(" ".join(("Line art generated.", *result.notes)))
+        else:
+            self.show_status("No lines found. Try more detail or a shorter minimum length.")
+
+    @Slot(str)
+    def _on_generation_failed(self, message: str) -> None:
+        self.settings_panel.generate_button.setEnabled(True)
+        self.show_status("Line art could not be generated")
+        self._show_warning("Generate", message)
+
+    def _show_warning(self, title: str, message: str) -> None:
         dialog = QMessageBox(
             QMessageBox.Icon.Warning,
-            "Open Image",
+            title,
             message,
             QMessageBox.StandardButton.Ok,
             self,
