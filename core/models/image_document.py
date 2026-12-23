@@ -18,6 +18,7 @@ class ImageDocument:
     pixels: NDArray[np.uint8]
     source_path: Path
     source_format: str
+    source_sha256: str = ""  # of the file as it was loaded
 
     def __post_init__(self) -> None:
         pixels = self.pixels

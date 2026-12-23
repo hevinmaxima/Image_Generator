@@ -23,14 +23,9 @@ def window(qtbot: QtBot) -> Iterator[MainWindow]:
     controller.shutdown()
 
 
-def test_unimplemented_actions_are_disabled_and_explained(window: MainWindow) -> None:
-    for action in (
-        window.save_action,
-        window.export_action,
-        window.reset_action,
-    ):
-        assert not action.isEnabled(), action.text()
-        assert "not implemented yet" in action.toolTip()
+def test_unimplemented_action_is_disabled_and_explained(window: MainWindow) -> None:
+    assert not window.reset_action.isEnabled()
+    assert "not implemented yet" in window.reset_action.toolTip()
 
 
 def test_exit_action_closes_window(window: MainWindow) -> None:

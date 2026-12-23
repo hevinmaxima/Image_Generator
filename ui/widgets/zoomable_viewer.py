@@ -27,6 +27,11 @@ class ZoomableViewer(QWidget):
         self._drag_position: QPointF | None = None
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
+    def set_message(self, message: str) -> None:
+        """Change the text shown when there is no content."""
+        self._message = message
+        self.update()
+
     @property
     def transform(self) -> ViewTransform | None:
         """The current view, or None when nothing is shown. Treat it as read-only."""

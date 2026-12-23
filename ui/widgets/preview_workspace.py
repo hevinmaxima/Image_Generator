@@ -1,6 +1,6 @@
 """Central workspace holding the source and generated previews."""
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QGroupBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from core.models.image_document import ImageDocument
@@ -9,13 +9,17 @@ from ui.widgets.image_viewer import ImageViewer
 from ui.widgets.line_art_viewer import LineArtViewer
 from ui.widgets.zoomable_viewer import ZoomableViewer
 
+_NO_IMAGE = "No image open. Choose File > Open Image."
+
 
 class PreviewWorkspace(QWidget):
     """Shows the source and generated previews side by side, zooming and panning together."""
 
+    view_changed = Signal()
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.source_viewer = ImageViewer("No image open. Choose File > Open Image.")
+        self.source_viewer = ImageViewer(_NO_IMAGE)
         self.source_details = _details_label()
         self.generated_viewer = LineArtViewer("Open an image, then choose Generate.")
         self.generated_details = _details_label()
@@ -37,6 +41,22 @@ class PreviewWorkspace(QWidget):
             lambda: self._match_views(self.generated_viewer, self.source_viewer)
         )
 
+    @property
+    def active_viewer(self) -> ZoomableViewer:
+        """The viewer to navigate with. The other one follows if it has content."""
+        if self.source_viewer.transform is None and self.generated_viewer.transform is not None:
+            return self.generated_viewer
+        return self.source_viewer
+
+    def show_missing_source(self, name: str) -> None:
+        """Clear both previews, for a drawing whose source image is unavailable."""
+        self.generated_viewer.clear()
+        self.generated_details.clear()
+        self.source_viewer.set_message(f"The source image “{name}” is unavailable.")
+        self.source_viewer.clear()
+        self.source_details.clear()
+        self.source_details.setToolTip("")
+
     def show_source(self, document: ImageDocument) -> None:
         """Display a new source image and remove line art made from the previous one."""
         self.generated_viewer.clear()
@@ -54,7 +74,8 @@ class PreviewWorkspace(QWidget):
         self._is_matching = True  # the new content must not reset the source view
         self.generated_viewer.set_result(result)
         self._is_matching = False
-        self._match_views(self.source_viewer, self.generated_viewer)
+        self._match_views(self.active_viewer, self.generated_viewer)
+        self.view_changed.emit()
         if result.report is not None:
             text, tool_tip = _describe(result.report)
         else:
@@ -64,11 +85,13 @@ class PreviewWorkspace(QWidget):
         self.generated_details.setToolTip(tool_tip)
 
     def _match_views(self, changed: ZoomableViewer, other: ZoomableViewer) -> None:
-        if self._is_matching or changed.transform is None:
+        if self._is_matching:
             return
-        self._is_matching = True
-        other.match_view(changed.transform)
-        self._is_matching = False
+        if changed.transform is not None and changed is not other:
+            self._is_matching = True
+            other.match_view(changed.transform)
+            self._is_matching = False
+        self.view_changed.emit()
 
 
 def _describe(report: SingleLineReport) -> tuple[str, str]:

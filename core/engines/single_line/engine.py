@@ -7,7 +7,7 @@ from itertools import pairwise
 from core.engines.assembly import FIT_TOLERANCE, GenerationError, PathBuilder
 from core.engines.single_line.route_geometry import fit_route
 from core.engines.single_line.route_planner import RoutePlan, SectionKind, plan_image_route
-from core.engines.single_line.validation import PRIMARY_LAYER, find_single_line_errors
+from core.exporters.single_line_validation import PRIMARY_LAYER, find_single_line_errors
 from core.exporters.svg_parser import parse_path_data
 from core.exporters.svg_path import to_svg_path_data
 from core.geometry.flattening import count_crossings, flatten, measure_length

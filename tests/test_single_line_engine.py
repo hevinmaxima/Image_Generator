@@ -15,7 +15,7 @@ from core.engines.single_line.engine import generate_single_line
 from core.engines.single_line.route_geometry import fit_route
 from core.engines.single_line.route_planner import RoutePlan, SectionKind, plan_route
 from core.engines.single_line.skeleton_graph import build_skeleton_graph
-from core.engines.single_line.validation import PRIMARY_LAYER, find_single_line_errors
+from core.exporters.single_line_validation import PRIMARY_LAYER, find_single_line_errors
 from core.exporters.svg_path import to_svg_path_data
 from core.geometry.flattening import count_crossings, flatten
 from core.image.thinning import thin
@@ -196,7 +196,7 @@ def test_validator_reports_broken_geometry(valid: LineArtResult) -> None:
 def test_validator_checks_the_written_svg(
     valid: LineArtResult, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    target = "core.engines.single_line.validation.to_svg_path_data"
+    target = "core.exporters.single_line_validation.to_svg_path_data"
     data = to_svg_path_data(valid.paths[0])
     monkeypatch.setattr(target, lambda path: data + "M1,1L2,2")
     assert "2 move commands" in find_single_line_errors(valid, 2)[0]

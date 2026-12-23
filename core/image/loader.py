@@ -1,5 +1,6 @@
 """Load image files into the internal representation without modifying them."""
 
+import hashlib
 import logging
 from pathlib import Path
 
@@ -29,7 +30,11 @@ def load_image(path: Path) -> ImageDocument:
             f"“{path.name}” is not a supported file type. Choose a JPG, PNG, WebP, or BMP image."
         )
     try:
-        with Image.open(path, formats=_PILLOW_FORMATS) as image:
+        # Reading through one open file ensures that the checksum belongs to these pixels.
+        with path.open("rb") as file:
+            checksum = hashlib.file_digest(file, "sha256").hexdigest()
+            file.seek(0)
+            image = Image.open(file, formats=_PILLOW_FORMATS)
             source_format = image.format or "Unknown"
             image.load()  # report damaged pixel data before looking at the metadata
             _apply_orientation(image)
@@ -53,7 +58,7 @@ def load_image(path: Path) -> ImageDocument:
     except (OSError, SyntaxError, ValueError) as error:
         # Pillow raises any of these for truncated or damaged image data.
         raise ImageLoadError(f"“{path.name}” is damaged or incomplete.") from error
-    return ImageDocument(pixels=pixels, source_path=path, source_format=source_format)
+    return ImageDocument(pixels, path, source_format, checksum)
 
 
 def _apply_orientation(image: Image.Image) -> None:

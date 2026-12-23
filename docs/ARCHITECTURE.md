@@ -129,9 +129,11 @@ Do not couple the two engines through inheritance beyond a small shared interfac
 - Do not regenerate or mutate geometry during export.
 - SVG exporter must enforce mode-specific structural rules.
 - PNG exporter should render from the same vector result so both exports remain consistent.
+- `export.py` is the service: it validates, renders, and writes. Files are written under a temporary name and then moved into place (`core/files.py`), so a failure never damages an existing file.
 
 ### Storage (`core/storage/`)
-- SQLite project metadata and settings persistence.
+- SQLite project metadata and settings persistence. Each project is one `.lineart` file, checked completely when opened.
+- `app/projects.py` opens a project together with its source image. The image is only used if its SHA-256 checksum still matches. Otherwise the saved drawing can be viewed and exported, but nothing new can be generated.
 - File references and project manifests.
 - No UI dependency.
 

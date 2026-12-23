@@ -1,6 +1,8 @@
 """Approximate curves by points, for measuring."""
 
+import math
 from collections.abc import Iterable
+from functools import lru_cache
 
 import numpy as np
 from numpy.typing import NDArray
@@ -10,20 +12,34 @@ from core.models.line_art import CubicSegment, Point, Segment
 _SAMPLES_PER_CURVE = 8
 
 
-def flatten(start: Point, segments: Iterable[Segment]) -> NDArray[np.float64]:
-    """Return points along the segments, shaped (count, 2)."""
-    t = np.linspace(0, 1, _SAMPLES_PER_CURVE + 1)[1:, np.newaxis]
-    s = 1 - t
-    basis = np.hstack([s**3, 3 * s * s * t, 3 * s * t * t, t**3])
+def flatten(
+    start: Point, segments: Iterable[Segment], scale: float | None = None
+) -> NDArray[np.float64]:
+    """Return points along the segments, shaped (count, 2).
+
+    Curves get a fixed number of points, which is enough for measuring. With a scale, they get
+    enough points to look smooth when drawn that many times larger.
+    """
     parts = [np.array([start], dtype=np.float64)]
     for segment in segments:
         if isinstance(segment, CubicSegment):
             control = np.array([start, segment.control1, segment.control2, segment.end])
-            parts.append(basis @ control)
+            samples = _SAMPLES_PER_CURVE
+            if scale is not None:
+                length = float(np.hypot(*np.diff(control, axis=0).T).sum()) * scale
+                samples = 2 + math.ceil(1.1 * math.sqrt(length))  # within about 0.1 pixels
+            parts.append(_basis(samples) @ control)
         else:
             parts.append(np.array([segment.end], dtype=np.float64))
         start = segment.end
     return np.vstack(parts)
+
+
+@lru_cache(maxsize=256)
+def _basis(samples: int) -> NDArray[np.float64]:
+    t = np.linspace(0, 1, samples + 1)[1:, np.newaxis]
+    s = 1 - t
+    return np.hstack([s**3, 3 * s * s * t, 3 * s * t * t, t**3])
 
 
 def measure_length(points: NDArray[np.float64]) -> float:

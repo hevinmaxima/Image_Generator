@@ -149,6 +149,31 @@ class SettingsPanel(QGroupBox):
             )
         return MultiLineConfig(contours=contours, shading=shading)
 
+    def set_config(self, config: MultiLineConfig | SingleLineConfig) -> None:
+        """Show the given settings."""
+        if isinstance(config, SingleLineConfig):
+            self.mode_box.setCurrentText(Mode.SINGLE_LINE)
+            self.single_detail_slider.setValue(config.detail)
+            self.min_piece_box.setValue(config.min_component_percent)
+            return
+        self.mode_box.setCurrentText(Mode.MULTI_LINE)
+        shading, contours = config.shading, config.contours
+        style = Style.CONTOURS
+        if isinstance(shading, FlowConfig):
+            style = Style.FLOW
+            self.max_length_box.setValue(shading.max_length_percent)
+        elif isinstance(shading, HatchingConfig):
+            style = Style.HATCHING
+            self.angle_slider.setValue(round(shading.angle))
+            self.cross_box.setChecked(shading.cross)
+        self.style_box.setCurrentText(style)
+        if shading is not None:
+            self.density_slider.setValue(shading.density)
+            self.outlines_box.setChecked(contours is not None)
+        if contours is not None:
+            self.detail_slider.setValue(contours.detail)
+            self.min_length_box.setValue(contours.min_length_percent)
+
     @property
     def _is_single_line(self) -> bool:
         return self.mode_box.currentText() == Mode.SINGLE_LINE

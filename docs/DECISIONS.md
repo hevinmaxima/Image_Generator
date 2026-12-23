@@ -99,3 +99,19 @@ Record material technical decisions here. Each entry should include context, dec
 - **Smoothing:** Every line is fitted once between fixed end points, and retraced sections reuse the same curve. Lines that continue each other share a direction, and connectors bend into the lines they join.
 - **Alternatives:** Smoothing the whole trajectory at once would pull the two passes of a retraced line apart. An SVG library would add a dependency for one check, and lenient parsers may hide the errors that this check has to find.
 - **Consequences:** Continuity follows from the construction and is then verified independently. Turns sharper than 50 degrees stay corners.
+
+## ADR-013 — PNG rendering with OpenCV instead of CairoSVG
+
+- **Status:** Accepted
+- **Date:** 2026-12-23
+- **Decision:** Draw center lines with OpenCV and compute ink from the distance to them, with oversampling.
+- **Reason:** CairoSVG needs a native Cairo library that Windows does not have. Qt's renderer would tie the core to the UI toolkit. OpenCV's own thick lines are one to three pixels too wide, so they are not used.
+- **Consequences:** No new dependency. On two test drawings, the ink is within 4 % of a high-precision rendering of the SVG. Overlapping strokes do not get darker.
+
+## ADR-014 — One SQLite file per project
+
+- **Status:** Accepted
+- **Date:** 2026-12-23
+- **Decision:** Store each project in its own SQLite file with the extension `.lineart`: metadata, settings, the drawing as compressed JSON, export history, and a reference to the source image (absolute path, relative path, checksum, and dimensions).
+- **Alternatives:** One central database would make projects hard to copy or back up. A plain JSON file would also work, but the specification asks for SQLite, which adds a file signature, a version number, and room for history.
+- **Consequences:** Projects can be moved together with their image. A missing or changed image is reported. Newer file versions are refused with a clear message; changes to the format need a new version number and a migration.

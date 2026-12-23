@@ -48,6 +48,12 @@ class ImageViewer(ZoomableViewer):
         self._set_content_size((document.width, document.height))
         self._render_smooth()
 
+    def clear(self) -> None:
+        """Show the message again."""
+        self._image = QImage()
+        self._document = None
+        self._set_content_size(None)
+
     def _on_transform_changed(self) -> None:
         self._smooth = None
         if self._transform is not None and self._transform.scale < 1:
