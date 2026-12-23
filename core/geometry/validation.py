@@ -3,10 +3,12 @@
 import math
 
 from core.models.line_art import CubicSegment, LineArtResult, PathData, Point
+from core.timing import stage
 
 _SAMPLES = (0.25, 0.5, 0.75)
 
 
+@stage("Validate")
 def find_problems(result: LineArtResult, margin: float = 0.0) -> list[str]:
     """Describe every invalid path. Points may lie outside the canvas by up to `margin`."""
     problems = []

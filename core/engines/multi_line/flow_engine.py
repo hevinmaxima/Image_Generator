@@ -10,6 +10,7 @@ from core.image.tone import estimate_orientation, measure_darkness, measure_edge
 from core.models.image_document import ImageDocument
 from core.models.line_art import LineArtResult
 from core.models.shading_config import FlowConfig, spacing_percent
+from core.timing import stage
 
 ENGINE_ID = "flow/1"  # increase the number when the same settings give different results
 
@@ -39,5 +40,6 @@ def generate_flow(document: ImageDocument, config: FlowConfig) -> LineArtResult:
     )
     notes = [f"Stopped at the limit of {config.max_paths} flow lines."] if is_limited else []
     builder = PathBuilder(document, gray.shape[::-1], config.line_width_percent, "flow")
-    paths = [builder.from_polyline(line) for line in lines]
+    with stage("Fit curves"):
+        paths = [builder.from_polyline(line) for line in lines]
     return build_result(document, ENGINE_ID, paths, notes, builder.bounds_margin)

@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 from core.geometry.disjoint_sets import DisjointSets
 from core.image.pixel_chains import pixel_neighbors, split_at_junctions
 from core.models.line_art import Point
+from core.timing import stage
 
 
 class NodeKind(StrEnum):
@@ -98,6 +99,7 @@ class SkeletonGraph:
         return sum(edge.length for edge in self.edges)
 
 
+@stage("Build graph")
 def build_skeleton_graph(skeleton: NDArray[np.uint8]) -> SkeletonGraph:
     """Convert a mask of one-pixel-wide lines (see `core.image.thinning`) to a graph.
 

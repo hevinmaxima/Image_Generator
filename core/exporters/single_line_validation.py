@@ -6,12 +6,14 @@ from core.exporters.svg_parser import find_continuity_errors, parse_path_data
 from core.exporters.svg_path import to_svg_path_data
 from core.geometry.validation import find_problems
 from core.models.line_art import GenerationMode, LineArtResult, LineSegment
+from core.timing import stage
 
 PRIMARY_LAYER = "single_line"  # any other layer is decoration and not part of the claim
 
 _ROUNDING = 0.006  # SVG coordinates have two decimals
 
 
+@stage("Validate")
 def find_single_line_errors(result: LineArtResult, margin: float = 0.0) -> list[str]:
     """Explain why the drawing is not one valid, uninterrupted line. Empty means that it is.
 

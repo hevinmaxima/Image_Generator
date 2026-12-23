@@ -9,11 +9,14 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+from core.timing import stage
+
 # Neighbors in order around the pixel, starting to the right: (row offset, column offset).
 _RING = ((0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1), (1, 0), (1, 1))
 _SIDES = (0, 2, 4, 6)  # positions of the direct neighbors in the ring
 
 
+@stage("Build graph")
 def thin(mask: NDArray[np.uint8]) -> NDArray[np.uint8]:
     """Return the center lines of a mask as a mask with the values 0 and 255."""
     if mask.dtype != np.uint8 or mask.ndim != 2:

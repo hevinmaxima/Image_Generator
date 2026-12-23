@@ -10,8 +10,10 @@ from core.image.operations import (
     to_grayscale,
 )
 from core.models.normalized_image import NormalizedImage
+from core.timing import stage
 
 
+@stage("Find edges")
 def detect_outlines(image: NormalizedImage, detail: int) -> Mask:
     """Return a mask of thin edges.
 

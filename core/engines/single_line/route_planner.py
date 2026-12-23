@@ -29,6 +29,7 @@ from core.image.thinning import thin
 from core.image.tone import measure_edge_strength
 from core.models.normalized_image import NormalizedImage
 from core.models.single_line_config import RouteCosts, SingleLineConfig
+from core.timing import stage
 
 _MAX_CONNECTOR_SHARE = 0.15
 _MAX_CONNECTOR_REACH = 0.1  # of the image's longest side
@@ -137,6 +138,7 @@ def plan_route(
     )
 
 
+@stage("Repeat or bridge lines")
 def _make_drawable(
     network: Network, odd: set[int], costs: ConnectorCosts, retrace_cost: float
 ) -> set[int]:
@@ -155,6 +157,7 @@ def _make_drawable(
     return copies
 
 
+@stage("Order route")
 def _to_sections(network: Network, copies: set[int]) -> tuple[RouteSection, ...]:
     sections = []
     drawn: dict[int, int] = {}  # line numbers by link; copies share the link of their original

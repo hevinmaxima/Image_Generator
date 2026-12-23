@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** LineArt Studio  
-**Current phase:** Phase 3 approved; Phase 4 approved; export and projects implemented, awaiting user review  
+**Current phase:** Phase 3 approved; Export and projects approved; baseline benchmark complete, awaiting user review  
 **Last updated:** 2026-12-23
 
 ## Completed
@@ -23,6 +23,7 @@
 - Phase 4 route planning (Prompt 10): reported simplification, connectors, repeated lines, and one ordered trajectory, with metrics, warnings, and the `tools.inspect_route` diagnostic.
 - Phase 4 validation and smoothing (Prompt 11): curve fitting that keeps the route connected, strict SVG subpath validation, a report with success, warning, and failure states, and the Single Continuous Line mode in the application. Automated suite: 358 tests passing on Python 3.14.
 - Export and projects (Prompt 12): validated SVG export, PNG export with size and background options, and `.lineart` project files with save, save as, and open. Automated suite: 421 tests passing on Python 3.14.
+- Baseline benchmark (Prompt 13): stage timing, the `tools.benchmark` command, and the report in `docs/BENCHMARK.md`. Automated suite: 426 tests passing on Python 3.14.
 
 ### Export measurements
 For the motorcycle photo: SVG in about 0.1 s (75 KB single-line, 215 KB flow lines). PNG in 0.3 to 0.5 s at 1100 px, 1.4 to 2.3 s at 3000 px, and 4 to 7 s at 10000 px.
@@ -101,7 +102,7 @@ Default settings (detail 30, pieces of at least 5 %) on the same photos, at 451 
 
 ## Current limitations
 - Generation cannot be cancelled; opening another image discards its result.
-- The photo review did not include high-resolution photos, landscapes, or buildings.
+- The evaluation set has only one high-resolution photo, and nobody but the AI assistant has rated the results yet.
 - Reset is visible but disabled until implemented.
 - There is no warning about unsaved changes when closing or opening something else.
 - A project whose image was moved elsewhere cannot be pointed to the new location inside the application.
@@ -120,4 +121,4 @@ Default settings (detail 30, pieces of at least 5 %) on the same photos, at 451 
 - Exact hardware requirements are unknown until representative workloads are benchmarked.
 
 ## Next approved task
-None approved yet. Next in sequence: `prompts/13_QUALITY_BENCHMARKING.md`, awaiting user instruction.
+None approved yet. Next in sequence: `prompts/14_OPTIONAL_AI_RESEARCH.md`, or first the quality improvements recommended in `docs/BENCHMARK.md`, awaiting user instruction.

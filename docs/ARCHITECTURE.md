@@ -164,6 +164,7 @@ Core algorithms must not import the UI or application controller. Avoid circular
 - Preserve detailed stack traces in logs. `app.application.run` also logs unhandled errors, including those raised in Qt slots.
 - Never silently fall back from single-line to multi-line output.
 - Never silently skip failed features or exports.
+- Processing stages are marked with `core.timing.stage`. Times are only recorded inside `record_stages`, which the benchmark uses.
 
 ## 7. Testing boundaries
 

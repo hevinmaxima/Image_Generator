@@ -12,6 +12,7 @@ from core.engines.single_line.route_planner import RoutePlan, SectionKind
 from core.geometry.curve_fitting import fit_segments
 from core.geometry.polyline import Polyline
 from core.models.line_art import CubicSegment, LineSegment, Point, Segment
+from core.timing import stage
 
 type _LineEnd = tuple[int, int]  # line number, and 0 for its start or 1 for its end
 
@@ -21,6 +22,7 @@ _CONNECTOR_COSINE = np.cos(np.radians(100))  # connectors may bend further into 
 _HANDLE = 1 / 3  # of the connector's length
 
 
+@stage("Fit curves")
 def fit_route(plan: RoutePlan, tolerance: float, size: tuple[int, int]) -> list[list[Segment]]:
     """Return the segments of each section, in drawing order.
 

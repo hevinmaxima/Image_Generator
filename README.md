@@ -25,6 +25,7 @@ Creates an illustration from multiple independent paths. Candidate techniques in
 - `docs/ARCHITECTURE.md` — proposed module boundaries and data contracts.
 - `docs/DEVELOPMENT_PLAN.md` — implementation sequence and phase gates.
 - `docs/QUALITY_AND_TESTING.md` — correctness, visual review, and testing requirements.
+- `docs/BENCHMARK.md` — measured speed, quality review, and recommended improvements.
 - `docs/DECISIONS.md` — technical decisions and trade-offs.
 - `docs/STATUS.md` — current project state and next approved task.
 - `prompts/` — copy-paste prompts to give Claude one step at a time.
@@ -69,6 +70,14 @@ To plan a single continuous route and see where connections were added, run this
 ```powershell
 uv run python -m tools.inspect_route "C:\path\to\photo.jpg"
 ```
+
+To measure speed and compare all styles on a set of photos, put them in `evaluation_images` (ignored by Git) and run this command. It takes a few minutes, and other programs running at the same time distort the times:
+
+```powershell
+uv run python -m tools.benchmark
+```
+
+The report, comparison pictures, and a form for your own ratings are saved in `exports/benchmark`.
 
 ## Getting started with Claude
 

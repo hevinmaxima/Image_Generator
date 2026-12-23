@@ -9,6 +9,7 @@ from core.engines.single_line.network import Link, Network, Points
 from core.geometry.disjoint_sets import DisjointSets
 from core.geometry.neighbors import Indices, pairs_within
 from core.models.single_line_config import RouteCosts
+from core.timing import stage
 
 _SAMPLE_STEP = 8  # connectors can attach at every eighth pixel of a line
 _FIRST_RADIUS = 32.0  # pixels; doubled until the cheapest connector is certain
@@ -83,6 +84,7 @@ def node_anchors(network: Network, nodes: list[int]) -> Anchors:
     return Anchors(positions, directions, is_end)
 
 
+@stage("Connect pieces")
 def connect_components(network: Network, costs: ConnectorCosts) -> Network:
     """Join all components with the cheapest connectors found, one per joined pair.
 

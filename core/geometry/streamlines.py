@@ -10,6 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from core.geometry.polyline import Polyline
+from core.timing import stage
 
 _STEP = 2.0  # pixels between traced points
 _BATCH = 2048
@@ -23,6 +24,7 @@ _STAMP_POINTS = 4
 type Points = NDArray[np.float64]
 
 
+@stage("Place strokes")
 def place_streamlines(
     doubled_direction: NDArray[np.float32],
     spacing: NDArray[np.float32],

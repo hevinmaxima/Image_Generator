@@ -21,6 +21,7 @@ from core.models.line_art import (
     SingleLineReport,
 )
 from core.models.single_line_config import SingleLineConfig
+from core.timing import stage
 
 ENGINE_ID = "single-line/1"  # increase the number when the same settings give different results
 
@@ -61,6 +62,7 @@ def generate_single_line(document: ImageDocument, config: SingleLineConfig) -> L
     return replace(result, report=report)
 
 
+@stage("Measure report")
 def _measure(
     plan: RoutePlan, path: PathData, segment_counts: list[int], scale: float, errors: list[str]
 ) -> SingleLineReport:

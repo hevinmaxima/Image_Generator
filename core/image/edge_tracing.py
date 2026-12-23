@@ -9,6 +9,7 @@ from numpy.typing import NDArray
 
 from core.geometry.polyline import Polyline
 from core.image.pixel_chains import pixel_neighbors, split_at_junctions
+from core.timing import stage
 
 _DIRECTION_STEPS = 6  # pixels used to estimate a line's direction at a junction
 _MIN_STRAIGHTNESS = np.cos(np.radians(40))  # larger bends are not joined at a junction
@@ -16,6 +17,7 @@ _MIN_STRAIGHTNESS = np.cos(np.radians(40))  # larger bends are not joined at a j
 type _End = tuple[int, int]  # chain index, and 0 for its first or -1 for its last pixel
 
 
+@stage("Trace lines")
 def trace_edges(mask: NDArray[np.uint8]) -> list[Polyline]:
     """Return the lines in a mask of one-pixel-wide edges, in pixel coordinates.
 

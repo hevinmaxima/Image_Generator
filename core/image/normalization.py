@@ -6,10 +6,12 @@ from numpy.typing import NDArray
 
 from core.models.image_document import ImageDocument
 from core.models.normalized_image import NormalizedImage
+from core.timing import stage
 
 DEFAULT_WORKING_SIZE = 1024
 
 
+@stage("Prepare image")
 def normalize_image(
     document: ImageDocument, working_size: int = DEFAULT_WORKING_SIZE
 ) -> NormalizedImage:

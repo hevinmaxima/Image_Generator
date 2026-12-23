@@ -4,12 +4,15 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+from core.timing import stage
+
 # Lines repeat in groups of eight. The first line of a group appears in light areas, and the
 # others join in this order as the tone gets darker, so lines stay evenly spread.
 _ORDER = np.array([0, 4, 2, 6, 1, 5, 3, 7])
 _THRESHOLDS = (_ORDER + 0.5) / len(_ORDER)
 
 
+@stage("Place strokes")
 def hatch_lines(
     darkness: NDArray[np.float32], spacing: float, angle: float, min_length: float
 ) -> NDArray[np.float64]:

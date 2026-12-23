@@ -7,6 +7,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from core.image.operations import GrayImage, compute_gradients
+from core.timing import stage
 
 type FloatMap = NDArray[np.float32]
 
@@ -14,6 +15,7 @@ _MIN_TONE_RANGE = 32  # gray levels; flatter images are not stretched, which wou
 _TENSOR_SCALES = ((4.0, 1.0), (16.0, 0.3), (48.0, 0.1))  # smoothing distance and weight
 
 
+@stage("Measure tone and direction")
 def measure_darkness(gray: GrayImage, smoothing: float) -> FloatMap:
     """Return smoothed darkness from 0 (white) to 1 (black).
 
@@ -26,6 +28,7 @@ def measure_darkness(gray: GrayImage, smoothing: float) -> FloatMap:
     return cv2.GaussianBlur(darkness, (0, 0), smoothing)
 
 
+@stage("Measure tone and direction")
 def measure_edge_strength(gray: GrayImage, smoothing: float) -> FloatMap:
     """Return smoothed edge strength from 0 to 1, where 1 is a strong edge."""
     magnitude = compute_gradients(gray).magnitude
@@ -48,6 +51,7 @@ class OrientationField:
         return np.arctan2(self.doubled[:, :, 1], self.doubled[:, :, 0]) / 2
 
 
+@stage("Measure tone and direction")
 def estimate_orientation(gray: GrayImage) -> OrientationField:
     """Estimate orientation with structure tensors at several scales.
 
