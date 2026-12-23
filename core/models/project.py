@@ -5,6 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from core.models.line_art import LineArtResult
+from core.models.line_style import LineStyle
 from core.models.multi_line_config import MultiLineConfig
 from core.models.single_line_config import SingleLineConfig
 
@@ -37,3 +38,4 @@ class Project:
     result: LineArtResult | None = None
     result_settings: ProjectConfig | None = None  # those that the result was made with
     exports: tuple[ExportRecord, ...] = ()
+    style: LineStyle = LineStyle()

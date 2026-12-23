@@ -1,6 +1,7 @@
 """Main window."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Slot
@@ -58,6 +59,9 @@ class MainWindow(QMainWindow):
         controller.image_failed.connect(self._on_image_failed)
         self.settings_panel.generate_requested.connect(controller.generate)
         source_viewer = self.workspace.source_viewer
+        generated_viewer = self.workspace.generated_viewer
+        generated_viewer.set_line_style(self.settings_panel.line_style())
+        self.settings_panel.line_style_changed.connect(generated_viewer.set_line_style)
         self.settings_panel.marking_requested.connect(source_viewer.set_marking)
         self.settings_panel.subject_area_changed.connect(source_viewer.set_area)
         source_viewer.area_marked.connect(self.settings_panel.set_subject_area)
@@ -115,7 +119,9 @@ class MainWindow(QMainWindow):
 
     def _save_project_to(self, path: Path) -> None:
         self.show_status(f"Saving {path.name}…")
-        self._controller.save_project(path, self.settings_panel.config())
+        self._controller.save_project(
+            path, self.settings_panel.config(), self.settings_panel.line_style()
+        )
 
     @Slot()
     def _export(self) -> None:
@@ -124,7 +130,7 @@ class MainWindow(QMainWindow):
             return
         dialog = ExportDialog(result, self)
         is_accepted = dialog.exec() == ExportDialog.DialogCode.Accepted
-        options = dialog.options()
+        options = replace(dialog.options(), style=self.settings_panel.line_style())
         dialog.deleteLater()
         if not is_accepted:
             return
@@ -178,6 +184,7 @@ class MainWindow(QMainWindow):
             self.workspace.show_result(project.result)
         self.settings_panel.set_image_available(opened.document is not None)
         self.settings_panel.set_config(project.settings)
+        self.settings_panel.set_line_style(project.style)
         self._update_work_state()
         self.show_status(f"Opened {opened.path.name}")
         if opened.warning:

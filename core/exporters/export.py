@@ -10,6 +10,7 @@ from core.exporters.svg_document import find_single_line_document_errors, to_svg
 from core.files import explain_write_error, write_safely
 from core.geometry.validation import find_problems
 from core.models.line_art import GenerationMode, LineArtResult
+from core.models.line_style import LineStyle
 
 MAX_LONGEST_SIDE = 20_000
 _MAX_PIXELS = 200_000_000
@@ -29,6 +30,7 @@ class ExportOptions:
     format: ExportFormat = ExportFormat.SVG
     transparent: bool = False  # otherwise the background is white
     longest_side: int = 3000  # in pixels, for PNG only
+    style: LineStyle = LineStyle()
 
     def __post_init__(self) -> None:
         if not 1 <= self.longest_side <= MAX_LONGEST_SIDE:
@@ -40,7 +42,7 @@ def export_line_art(result: LineArtResult, path: Path, options: ExportOptions) -
     _check(result)
     try:
         if options.format is ExportFormat.SVG:
-            document = to_svg_document(result, options.transparent)
+            document = to_svg_document(result, options.transparent, options.style)
             if result.mode is GenerationMode.SINGLE_LINE:
                 _refuse_if_any(find_single_line_document_errors(document))
             write_safely(path, lambda file: _write_text(file, document))
@@ -48,7 +50,7 @@ def export_line_art(result: LineArtResult, path: Path, options: ExportOptions) -
             width, height = output_size(result, options.longest_side)
             if width * height > _MAX_PIXELS:
                 raise ExportError(f"{width} × {height} pixels is too large. Choose a smaller size.")
-            image = render_image(result, options.longest_side, options.transparent)
+            image = render_image(result, options.longest_side, options.transparent, options.style)
             write_safely(path, lambda file: image.save(file, format="PNG"))
     except OSError as error:
         raise ExportError(explain_write_error(path, error)) from error

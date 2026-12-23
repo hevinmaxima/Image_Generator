@@ -19,6 +19,7 @@ from core.files import is_same_file
 from core.image.loader import SUPPORTED_EXTENSIONS, ImageLoadError, load_image
 from core.models.image_document import ImageDocument
 from core.models.line_art import LineArtResult
+from core.models.line_style import LineStyle
 from core.models.project import ExportRecord, Project, SourceReference
 from core.storage.project_store import PROJECT_EXTENSION, ProjectError, save_project
 
@@ -159,15 +160,19 @@ class AppController(QObject):
 
         self._run(work, finish, f"“{path.name}” could not be exported.")
 
-    def save_project(self, path: Path, settings: GenerationConfig) -> None:
-        """Save the current work together with the settings shown to the user."""
+    def save_project(
+        self, path: Path, settings: GenerationConfig, style: LineStyle | None = None
+    ) -> None:
+        """Save the current work together with the settings and line style shown to the user."""
         if self._project is None:
             return
         if is_same_file(path, self._project.source.path):
             message = "The source image must not be overwritten. Choose another name."
             self.project_save_failed.emit(message)
             return
-        project = self._project = replace(self._project, settings=settings)
+        project = self._project = replace(
+            self._project, settings=settings, style=style or LineStyle()
+        )
 
         def work() -> None:
             save_project(project, path)

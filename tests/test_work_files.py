@@ -10,6 +10,7 @@ from pytestqt.qtbot import QtBot
 
 from app.app_controller import AppController
 from core.exporters.export import ExportFormat
+from core.models.line_style import LineStyle
 from core.models.single_line_config import SingleLineConfig
 from ui.dialogs.export_dialog import ExportDialog
 from ui.main_window import MainWindow
@@ -264,3 +265,24 @@ def test_marked_subject_reaches_the_drawing_and_the_project(studios: Callable[[]
     assert other.window.settings_panel.config().emphasis.subject_area == area
     other.open_image()  # a new image starts without a marked subject
     assert other.window.settings_panel.config().emphasis.subject_area is None
+
+
+def test_line_style_reaches_exports_and_projects(
+    studios: Callable[[], Studio], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    studio = studios()
+    studio.open_image()
+    studio.generate(Mode.MULTI_LINE)
+    style = LineStyle(150, "#336699", 80)
+    studio.window.settings_panel.set_line_style(style)
+    _accept_export(monkeypatch, 0)
+    studio.choose_file("art.svg")
+    studio.window.export_action.trigger()
+    studio.wait_for("Exported")
+    text = (tmp_path / "art.svg").read_text(encoding="utf-8")
+    assert 'fill="#336699"' in text
+    assert "stroke-width" not in text  # brush lines are filled shapes
+    studio.save()
+    other = studios()
+    other.open_project()
+    assert other.window.settings_panel.line_style() == style

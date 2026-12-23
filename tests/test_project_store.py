@@ -15,6 +15,7 @@ from core.engines.generate import generate_line_art
 from core.image.loader import load_image
 from core.models.contour_config import ContourConfig
 from core.models.emphasis_config import NO_EMPHASIS, EmphasisConfig
+from core.models.line_style import LineStyle
 from core.models.multi_line_config import MultiLineConfig
 from core.models.project import ExportRecord, Project, ProjectConfig, SourceReference
 from core.models.shading_config import FlowConfig, HatchingConfig
@@ -60,6 +61,7 @@ def _project(folder: Path, config: ProjectConfig = CONFIGS[0]) -> Project:
         generate_line_art(document, config),
         config,
         (ExportRecord(folder / "a.svg", now),),
+        LineStyle(thickness=150, color="#204060", brush=70),
     )
 
 
@@ -137,6 +139,7 @@ def _change(path: Path, statement: str, *values: object) -> None:
         ("UPDATE project SET result = ?", (zlib.compress(b"[1, 2]"),)),
         ("UPDATE project SET source_width = 5", ()),
         ("UPDATE project SET created_at = 'yesterday'", ()),
+        ("UPDATE project SET style = '{\"thickness\": 0}'", ()),
     ],
 )
 def test_damaged_projects_are_refused(folder: Path, statement: str, values: tuple) -> None:
@@ -181,6 +184,8 @@ def test_projects_from_before_emphasis_settings_still_open(
         f"{name} = {remove.format(name)}" for name in ("settings", "result_settings")
     )
     _change(path, f"UPDATE project SET {columns}")
+    _change(path, "ALTER TABLE project DROP COLUMN style")
     _change(path, "PRAGMA user_version = 1")
     opened = open_project(path)
+    assert opened.style == LineStyle()
     assert opened.settings == opened.result_settings == replace(config, emphasis=NO_EMPHASIS)

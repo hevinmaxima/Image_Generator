@@ -1,10 +1,13 @@
 """Tests for the generation settings."""
 
 import pytest
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QColorDialog
 from pytestqt.qtbot import QtBot
 
 from core.models.contour_config import ContourConfig
 from core.models.emphasis_config import EmphasisConfig
+from core.models.line_style import LineStyle
 from core.models.multi_line_config import MultiLineConfig
 from core.models.shading_config import FlowConfig, HatchingConfig
 from core.models.single_line_config import SingleLineConfig
@@ -113,3 +116,33 @@ def test_marked_subject_is_used_until_cleared_or_another_image(panel: SettingsPa
     panel.set_subject_area(area)
     panel.set_image_available(True)
     assert panel.config().emphasis.subject_area is None
+
+
+def test_line_style_is_announced_without_generating(panel: SettingsPanel, qtbot: QtBot) -> None:
+    generated, styles = [], []
+    panel.generate_requested.connect(generated.append)
+    panel.line_style_changed.connect(styles.append)
+    panel.thickness_slider.setValue(180)
+    panel.brush_slider.setValue(20)
+    panel.set_line_style(LineStyle(60, "#aa3300", 90))
+    assert LineStyle(180, "#000000", 20) in styles
+    assert styles[-1] == panel.line_style() == LineStyle(60, "#aa3300", 90)
+    assert generated == []
+
+
+def test_color_dialog_sets_line_color(
+    panel: SettingsPanel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(QColorDialog, "getColor", lambda *args: QColor("#1E90FF"))
+    panel.color_button.click()
+    assert panel.line_style().color == "#1e90ff"
+    monkeypatch.setattr(QColorDialog, "getColor", lambda *args: QColor())  # cancelled
+    panel.color_button.click()
+    assert panel.line_style().color == "#1e90ff"
+
+
+def test_brush_is_only_offered_for_multiple_lines(panel: SettingsPanel) -> None:
+    assert panel.brush_slider.isVisibleTo(panel)
+    panel.mode_box.setCurrentText(Mode.SINGLE_LINE)
+    assert not panel.brush_slider.isVisibleTo(panel)
+    assert panel.thickness_slider.isVisibleTo(panel)

@@ -5,6 +5,7 @@ import pytest
 from pytestqt.qtbot import QtBot
 
 from core.models.line_art import GenerationMode, LineArtResult, LineSegment, PathData
+from core.models.line_style import LineStyle
 from ui.widgets.line_art_viewer import LineArtViewer
 
 
@@ -39,3 +40,18 @@ def test_lines_are_redrawn_sharply_when_zoomed(viewer: LineArtViewer) -> None:
 def test_clear_removes_content(viewer: LineArtViewer) -> None:
     viewer.clear()
     assert viewer.transform is None
+
+
+def test_style_changes_the_preview(viewer: LineArtViewer, qtbot: QtBot) -> None:
+    viewer.set_line_style(LineStyle(thickness=300))
+    qtbot.waitUntil(lambda: len(_dark_rows(viewer)) == 12)  # 8 wide, shown at half size
+    viewer.set_line_style(LineStyle(thickness=300, color="#ff0000"))
+    assert viewer.grab().toImage().pixelColor(100, 100).getRgb()[:3] == (255, 0, 0)
+
+    viewer.set_line_style(LineStyle(thickness=300, brush=100))
+
+    def height(x: int) -> int:
+        image = viewer.grab().toImage()
+        return sum(image.pixelColor(x, y).lightness() < 128 for y in range(image.height()))
+
+    qtbot.waitUntil(lambda: height(2) < height(100) / 2)

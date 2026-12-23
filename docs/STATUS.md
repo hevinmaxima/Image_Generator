@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** LineArt Studio  
-**Current phase:** Phase 3 approved; Baseline benchmark approved; texture reduction, subject focus, color edges, and subject marking implemented, awaiting user review  
+**Current phase:** Phase 3 approved; Baseline benchmark approved; quality improvements and line styles implemented, awaiting user review  
 **Last updated:** 2026-12-23
 
 ## Completed
@@ -26,9 +26,10 @@
 - Baseline benchmark (Prompt 13): stage timing, the `tools.benchmark` command, and the report in `docs/BENCHMARK.md`. Automated suite: 426 tests passing on Python 3.14.
 - Texture reduction and subject focus for all styles, following the benchmark's first two recommendations. Automated suite: 440 tests passing on Python 3.14.
 - Color edges, and marking the subject by hand. Automated suite: 449 tests passing on Python 3.14.
+- Line styles: thickness, color, and a brush effect with tapered ends, applied immediately and used by exports and projects. Automated suite: 471 tests passing on Python 3.14.
 
 ### Export measurements
-For the motorcycle photo: SVG in about 0.1 s (75 KB single-line, 215 KB flow lines). PNG in 0.3 to 0.5 s at 1100 px, 1.4 to 2.3 s at 3000 px, and 4 to 7 s at 10000 px.
+Rendering the motorcycle photo as PNG, in processor time: 0.1 to 0.9 s at 1100 px, 0.4 to 1.3 s at 3000 px, and 1.1 to 2.2 s at 10000 px, from single-line to flow lines with brush effect.
 
 ### Phase 2 measurements
 Median of 7 runs from a 24-megapixel image on an Intel i7-6700, for all stages together: 40 ms at 512 px, 43 ms at 1024 px, 80 ms at 2048 px. Loading the file is not included.
@@ -109,7 +110,9 @@ Default settings (detail 30, pieces of at least 5 %) on the same photos, at 451 
 - Reset is visible but disabled until implemented.
 - There is no warning about unsaved changes when closing or opening something else.
 - A project whose image was moved elsewhere cannot be pointed to the new location inside the application.
-- The stroke color is always black, and line widths cannot be changed in the application.
+- All lines of a drawing share one color.
+- With the brush effect, SVG lines are filled shapes instead of editable strokes.
+- Preparing the brush effect takes about 0.5 s for 1000 lines, so the preview follows the slider with a short delay.
 - The export history is stored in projects but not shown.
 - Embedded color profiles are ignored, so wide-gamut photos may look slightly different.
 - 16-bit images are reduced to 8-bit, and only the first frame of an animated image is used.

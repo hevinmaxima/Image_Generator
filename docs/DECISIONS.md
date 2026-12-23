@@ -107,6 +107,7 @@ Record material technical decisions here. Each entry should include context, dec
 - **Decision:** Draw center lines with OpenCV and compute ink from the distance to them, with oversampling.
 - **Reason:** CairoSVG needs a native Cairo library that Windows does not have. Qt's renderer would tie the core to the UI toolkit. OpenCV's own thick lines are one to three pixels too wide, so they are not used.
 - **Consequences:** No new dependency. On two test drawings, the ink is within 4 % of a high-precision rendering of the SVG. Overlapping strokes do not get darker.
+- **Update:** The rendering method was replaced by the one in ADR-017.
 
 ## ADR-014 — One SQLite file per project
 
@@ -133,3 +134,13 @@ Record material technical decisions here. Each entry should include context, dec
 - **Marked subject:** A box drawn by the user replaces the importance estimate. It is stored relative to the image, as part of the settings, and forgotten when another image is opened.
 - **Rejected: closing gaps between line ends.** It was built and tried on the evaluation images. It joined only 3 to 14 of the contour lines per image, even with gaps of up to 4 % of the image size, with hardly any visible effect. Most interruptions came from missing color information instead.
 - **Consequences:** With color edges off and both emphasis settings at 0, drawings are identical to the baseline. Project files have version 3; older versions still open, without color edges.
+
+## ADR-017 — Line style and brush strokes
+
+- **Status:** Accepted
+- **Date:** 2026-12-23
+- **Decision:** Keep the look of lines (thickness, color, brush effect) apart from the drawing, so that it can change without generating again. The brush effect tapers open ends and swells lines slightly at places that depend on where a line starts.
+- **SVG:** Strokes cannot vary their width there, so brush lines are written as filled shapes. They look the same everywhere but are harder to edit. With a brush effect of 0, lines are written as strokes, as before.
+- **Single-line mode:** Always uses an even stroke. A filled shape would no longer be one continuous line.
+- **PNG:** All lines are now put together from small filled pieces and disks with corrected sizes. The earlier method made one pass per line width. It became very slow (3.7 s instead of 0.1 s at 900 pixels) when subject focus gave nearly every line its own width.
+- **Consequences:** Project files have version 4. Older projects open with an even black line.

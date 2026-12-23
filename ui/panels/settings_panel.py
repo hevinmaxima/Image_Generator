@@ -3,8 +3,10 @@
 from enum import StrEnum
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
+    QColorDialog,
     QComboBox,
     QDoubleSpinBox,
     QFrame,
@@ -20,9 +22,12 @@ from PySide6.QtWidgets import (
 
 from core.models.contour_config import ContourConfig
 from core.models.emphasis_config import Area, EmphasisConfig
+from core.models.line_style import LineStyle
 from core.models.multi_line_config import MultiLineConfig
 from core.models.shading_config import FlowConfig, HatchingConfig
 from core.models.single_line_config import SingleLineConfig
+
+_INITIAL_BRUSH = 50
 
 
 class Mode(StrEnum):
@@ -49,6 +54,7 @@ class SettingsPanel(QGroupBox):
     generate_requested = Signal(object)  # MultiLineConfig or SingleLineConfig
     marking_requested = Signal(bool)  # whether the user wants to mark the subject
     subject_area_changed = Signal(object)  # Area or None
+    line_style_changed = Signal(object)  # LineStyle; needs no new generation
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__("Settings", parent)
@@ -141,6 +147,24 @@ class SettingsPanel(QGroupBox):
         self.generate_button = QPushButton("&Generate")
         self.generate_button.clicked.connect(self._request_generation)
 
+        self.thickness_slider = _slider(100, "Compared with the automatic width", 300)
+        self.thickness_slider.setMinimum(25)
+        self.brush_slider = _slider(
+            _INITIAL_BRUSH, "Lines taper and swell like brush strokes. 0 gives even lines."
+        )
+        self.color_button = QPushButton("Line &color…")
+        self.color_button.clicked.connect(self._choose_color)
+        self._set_color("#000000")
+        self.brush_section = _section(*_slider_rows("&Brush effect", self.brush_slider))
+        look_title = QLabel("<b>Line look</b> (applies immediately)")
+        self.look_section = _section(
+            look_title,
+            *_slider_rows("Thic&kness", self.thickness_slider, " %"),
+            self.color_button,
+        )
+        for slider in (self.thickness_slider, self.brush_slider):
+            slider.valueChanged.connect(self._announce_line_style)
+
         # The settings scroll in low windows, while the button always stays visible.
         content = QWidget()
         self._scroll_area = QScrollArea()
@@ -164,6 +188,8 @@ class SettingsPanel(QGroupBox):
             self.contour_section,
             self.single_line_section,
             self.emphasis_section,
+            self.look_section,
+            self.brush_section,
         ):
             layout.addWidget(widget)
         layout.addStretch()
@@ -266,12 +292,39 @@ class SettingsPanel(QGroupBox):
         is_multi_line = not self._is_single_line
         has_shading = is_multi_line and self._style is not Style.CONTOURS
         self.single_line_section.setVisible(self._is_single_line)
+        self.brush_section.setVisible(is_multi_line)  # single lines are always even
         self.style_section.setVisible(is_multi_line)
         self.density_section.setVisible(has_shading)
         self.flow_section.setVisible(is_multi_line and self._style is Style.FLOW)
         self.hatching_section.setVisible(is_multi_line and self._style is Style.HATCHING)
         self.outlines_box.setVisible(has_shading)
         self.contour_section.setVisible(is_multi_line and self._uses_contours)
+
+    def line_style(self) -> LineStyle:
+        """Return the line style currently shown."""
+        return LineStyle(self.thickness_slider.value(), self._color, self.brush_slider.value())
+
+    def set_line_style(self, style: LineStyle) -> None:
+        """Show the given line style."""
+        self.thickness_slider.setValue(style.thickness)
+        self.brush_slider.setValue(style.brush)
+        self._set_color(style.color)
+        self._announce_line_style()
+
+    def _choose_color(self) -> None:
+        color = QColorDialog.getColor(QColor(self._color), self, "Line Color")
+        if color.isValid():
+            self._set_color(color.name())
+            self._announce_line_style()
+
+    def _set_color(self, color: str) -> None:
+        self._color = color
+        sample = QPixmap(16, 16)
+        sample.fill(QColor(color))
+        self.color_button.setIcon(QIcon(sample))
+
+    def _announce_line_style(self) -> None:
+        self.line_style_changed.emit(self.line_style())
 
     def _update_subject(self) -> None:
         self.clear_mark_button.setEnabled(self._subject_area is not None)

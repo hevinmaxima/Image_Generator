@@ -4,10 +4,12 @@ A project holds settings, the drawing, and a reference to the source image. The 
 stays where it is. Its path is also stored relative to the project, so both can move together.
 """
 
+import json
 import os
 import sqlite3
 import zlib
 from contextlib import closing
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -15,6 +17,7 @@ from core.exporters.single_line_validation import find_single_line_errors
 from core.files import explain_write_error, write_safely
 from core.geometry.validation import find_problems
 from core.models.line_art import GenerationMode, LineArtResult
+from core.models.line_style import LineStyle
 from core.models.project import ExportRecord, Project, SourceReference
 from core.storage.serialization import (
     config_from_json,
@@ -26,7 +29,9 @@ from core.storage.serialization import (
 PROJECT_EXTENSION = ".lineart"
 
 _APPLICATION_ID = 0x4C415354  # "LAST"; marks SQLite files that belong to this application
-_VERSION = 3  # 1: no emphasis settings, 2: no color edges or marked subject; both are readable
+# Older versions stay readable. 2 added emphasis settings, 3 color edges and the marked subject,
+# and 4 the line style.
+_VERSION = 4
 _MAX_RESULT_BYTES = 500_000_000  # uncompressed; protects against manipulated files
 _SCHEMA = """
 CREATE TABLE project (
@@ -42,7 +47,8 @@ CREATE TABLE project (
     source_format TEXT NOT NULL,
     settings TEXT NOT NULL,
     result_settings TEXT,
-    result BLOB
+    result BLOB,
+    style TEXT NOT NULL
 );
 CREATE TABLE export (
     path TEXT NOT NULL,
@@ -102,6 +108,7 @@ def _write(project: Project, path: Path, temporary: Path) -> None:
         config_to_json(project.settings),
         result_settings,
         result,
+        json.dumps(asdict(project.style)),
     )
     with closing(sqlite3.connect(temporary)) as database, database:
         database.executescript(_SCHEMA)
@@ -146,6 +153,7 @@ def _read(database: sqlite3.Connection, path: Path) -> Project:
             ExportRecord(Path(item["path"]), datetime.fromisoformat(item["exported_at"]))
             for item in exports
         ),
+        style=LineStyle(**json.loads(dict(row).get("style", "{}"))),
     )
 
 

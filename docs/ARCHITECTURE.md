@@ -128,6 +128,7 @@ Do not couple the two engines through inheritance beyond a small shared interfac
 ### Exporters (`core/exporters/`)
 - Convert validated `LineArtResult` geometry into SVG/PNG.
 - Do not regenerate or mutate geometry during export.
+- `LineStyle` (thickness, color, brush effect) is applied when lines are displayed or exported. It never changes the `LineArtResult`. `core/geometry/brush.py` gives strokes their varying width for the preview, SVG, and PNG alike.
 - SVG exporter must enforce mode-specific structural rules.
 - PNG exporter should render from the same vector result so both exports remain consistent.
 - `export.py` is the service: it validates, renders, and writes. Files are written under a temporary name and then moved into place (`core/files.py`), so a failure never damages an existing file.
