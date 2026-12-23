@@ -3,7 +3,6 @@
 Run from the project root: uv run python -m tools.inspect_stages "C:/path/to/photo.jpg"
 """
 
-import argparse
 import sys
 import time
 from collections.abc import Callable
@@ -14,8 +13,8 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image, ImageDraw
 
-from core.image.loader import ImageLoadError, load_image
-from core.image.normalization import DEFAULT_WORKING_SIZE, normalize_image
+from core.image.loader import ImageLoadError
+from core.image.normalization import normalize_image
 from core.image.operations import (
     Gradients,
     ThresholdConfig,
@@ -28,6 +27,7 @@ from core.image.operations import (
     to_grayscale,
 )
 from core.models.image_document import ImageDocument
+from tools.command_line import read_arguments
 
 _COLUMNS = 3
 _LABEL_HEIGHT = 24
@@ -124,23 +124,12 @@ def _overview(previews: dict[str, NDArray[np.uint8]]) -> Image.Image:
 
 
 def main(arguments: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="tools.inspect_stages", description=__doc__)
-    parser.add_argument("image", type=Path)
-    parser.add_argument("--output", type=Path, help="default: exports/stages/<image name>")
-    parser.add_argument("--working-size", type=int, default=DEFAULT_WORKING_SIZE)
-    options = parser.parse_args(arguments)
-    if options.working_size < 1:
-        parser.error("--working-size must be at least 1")
-    folder = options.output or Path("exports", "stages", options.image.stem)
-    if folder.resolve() == options.image.resolve().parent:
-        parser.error("--output must not be the folder that contains the source image")
-
     try:
-        document = load_image(options.image)
+        document, folder, working_size = read_arguments(__doc__, "stages", arguments)
     except ImageLoadError as error:
         print(error, file=sys.stderr)
         return 1
-    recorder = run_stages(document, options.working_size)
+    recorder = run_stages(document, working_size)
     for name, milliseconds in recorder.milliseconds.items():
         print(f"{name:<20}{milliseconds:8.1f} ms")
     print(f"Saved {save_previews(recorder, folder).resolve()}")

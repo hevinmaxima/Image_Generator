@@ -1,0 +1,1 @@
+"""Single Continuous Line generation."""

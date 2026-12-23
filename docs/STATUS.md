@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** LineArt Studio  
-**Current phase:** Phase 3 multi-line strategies implemented, awaiting user review  
+**Current phase:** Phase 3 approved; Phase 4 graph foundation implemented, awaiting user review  
 **Last updated:** 2026-12-23
 
 ## Completed
@@ -19,6 +19,7 @@
 - Phase 2 foundation (Prompt 06): normalized image, grayscale, denoising, contrast, thresholds, Canny, Sobel, and the `tools.inspect_stages` preview tool.
 - Phase 3 contour engine (Prompt 07): edge tracing, length filter, curve fitting, geometry validation, SVG path data, a Generate button with detail and minimum-length controls, and linked previews.
 - Phase 3 flow lines and hatching (Prompt 08): style selector, density, stroke length, angle, optional cross-hatching, and optional outlines on top. Automated suite: 191 tests passing on Python 3.14.
+- Phase 4 graph foundation (Prompt 09): topology-preserving thinning, skeleton graph with node kinds, degrees, odd nodes, and components, and the `tools.inspect_graph` diagnostic. No route is planned yet. Automated suite: 218 tests passing on Python 3.14.
 
 ### Phase 2 measurements
 Median of 7 runs from a 24-megapixel image on an Intel i7-6700, for all stages together: 40 ms at 512 px, 43 ms at 1024 px, 80 ms at 2048 px. Loading the file is not included.
@@ -47,12 +48,27 @@ Compared on five scikit-image sample photos (portrait, cat, cup, rocket, motorcy
 - All strokes of a layer have the same width.
 - With default density, flow lines took about 2 to 3.5 s and hatching under 1 s, including outlines. Maximum-density flow lines on an extremely textured image took about 7 s.
 
+### Phase 4 graph measurements
+Default detail on five scikit-image sample photos:
+
+| Photo | Components | Components of at least 2 % of the image size | Their share of the line length | Odd nodes in them |
+|---|---|---|---|---|
+| Portrait | 266 | 185 | 98 % | 894 |
+| Coffee cup | 458 | 189 | 93 % | 1254 |
+| Motorcycle | 614 | 329 | 95 % | 2034 |
+| Cat | 139 | 114 | 98 % | 544 |
+| Rocket | 210 | 102 | 96 % | 884 |
+
+- No photo is close to having a natural single route: each needs well over a hundred connections and many repeated or added stretches. A simpler input with fewer, more important lines will be needed for attractive results.
+- About a quarter to two fifths of all edges are spurs shorter than 5 pixels. They add odd nodes but hardly any visible detail. The graph keeps and reports them; a later step must decide about them openly.
+- Gaps in Canny edges split outlines that look continuous in the photo.
+- Thinning took 50 to 240 ms and graph construction 120 to 410 ms, with other work running at the same time.
+
 ## In progress
 - None.
 
 ## Not started
-- Skeletonization (Prompt 09), which the development plan lists under Phase 2.
-- Single-line engine.
+- Single-line route planning, validation, and smoothing (Prompts 10 and 11).
 - Export and project persistence.
 
 ## Current limitations
@@ -72,4 +88,4 @@ Compared on five scikit-image sample photos (portrait, cat, cup, rocket, motorcy
 - Exact hardware requirements are unknown until representative workloads are benchmarked.
 
 ## Next approved task
-None approved yet. Next in sequence: `prompts/09_SINGLELINE_GRAPH.md`, awaiting user instruction.
+None approved yet. Next in sequence: `prompts/10_SINGLELINE_CONNECTIVITY.md`, awaiting user instruction.

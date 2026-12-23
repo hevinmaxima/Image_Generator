@@ -72,3 +72,12 @@ Record material technical decisions here. Each entry should include context, dec
 - **Curved hatching:** Not a separate option. Flow lines already are strokes that bend with local structure and get denser with tone.
 - **Alternatives:** Random stroke placement (uneven, overlapping), and one engine mixing all techniques (harder to control and test).
 - **Consequences:** The contour strategy is unchanged. Flow lines use a fixed random seed, so results are repeatable. Most of their time goes into curve fitting.
+
+## ADR-010 — Skeleton graph input and thinning for the single-line engine
+
+- **Status:** Accepted for the graph milestone; the input may change with route-planning evidence
+- **Date:** 2026-12-23
+- **Decision:** Build the graph from the same Canny outlines as the contour strategy, thinned by a small in-house method that only removes simple points. Touching junction pixels are merged into one node.
+- **Reason:** Outlines are the lines that make a subject recognizable. Merging junction pixels keeps a plain crossing at degree four; otherwise it often becomes two odd junctions, which would mislead route planning.
+- **Alternatives:** Skeletons of threshold masks follow the middle of dark areas instead of their outlines. scikit-image offers thinning but adds several dependencies for one function; the headless OpenCV build has none. Zhang-Suen thinning can erase small shapes.
+- **Consequences:** Thinning provably keeps connections and holes, and tests check this. Merging can absorb holes of about one pixel inside a junction.

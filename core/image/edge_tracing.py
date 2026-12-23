@@ -8,6 +8,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from core.geometry.polyline import Polyline
+from core.image.pixel_chains import pixel_neighbors, split_at_junctions
 
 _DIRECTION_STEPS = 6  # pixels used to estimate a line's direction at a junction
 _MIN_STRAIGHTNESS = np.cos(np.radians(40))  # larger bends are not joined at a junction
@@ -22,68 +23,11 @@ def trace_edges(mask: NDArray[np.uint8]) -> list[Polyline]:
     Isolated pixels are ignored.
     """
     stride = mask.shape[1] + 2  # padding keeps neighbors from wrapping around rows
-    neighbors = _pixel_neighbors(np.pad(mask, 1), stride)
-    chains, loops = _split_at_junctions(neighbors)
+    neighbors = pixel_neighbors(np.pad(mask, 1), stride)
+    chains, loops = split_at_junctions(neighbors)
     strokes = _join_chains(chains, neighbors, stride)
     strokes += [(loop, True) for loop in loops]
     return [_to_polyline(pixels, closed, stride) for pixels, closed in strokes]
-
-
-def _pixel_neighbors(mask: NDArray[np.uint8], stride: int) -> dict[int, list[int]]:
-    """Map each edge pixel to its neighbors, skipping diagonals that shortcut a corner pixel."""
-    pixels = np.flatnonzero(mask).tolist()
-    present = set(pixels)
-    neighbors = {}
-    for pixel in pixels:
-        up, down = pixel - stride in present, pixel + stride in present
-        left, right = pixel - 1 in present, pixel + 1 in present
-        found = []
-        if up:
-            found.append(pixel - stride)
-        if right:
-            found.append(pixel + 1)
-        if down:
-            found.append(pixel + stride)
-        if left:
-            found.append(pixel - 1)
-        if not (up or right) and pixel - stride + 1 in present:
-            found.append(pixel - stride + 1)
-        if not (right or down) and pixel + stride + 1 in present:
-            found.append(pixel + stride + 1)
-        if not (down or left) and pixel + stride - 1 in present:
-            found.append(pixel + stride - 1)
-        if not (left or up) and pixel - stride - 1 in present:
-            found.append(pixel - stride - 1)
-        neighbors[pixel] = found
-    return neighbors
-
-
-def _split_at_junctions(neighbors: dict[int, list[int]]) -> tuple[list[list[int]], list[list[int]]]:
-    """Return chains between end or junction pixels, and loops without any."""
-    chains, loops = [], []
-    used: set[tuple[int, int]] = set()
-    visited: set[int] = set()
-
-    def follow(start: int, following: int) -> list[int]:
-        chain = [start, following]
-        used.add((following, start))
-        while len(neighbors[chain[-1]]) == 2 and chain[-1] != start:
-            first, second = neighbors[chain[-1]]
-            chain.append(second if first == chain[-2] else first)
-        used.add((chain[-1], chain[-2]))
-        visited.update(chain)
-        return chain
-
-    for pixel, adjacent in neighbors.items():
-        if len(adjacent) == 2:
-            continue
-        for following in adjacent:
-            if (pixel, following) not in used:
-                chains.append(follow(pixel, following))
-    for pixel, adjacent in neighbors.items():
-        if len(adjacent) == 2 and pixel not in visited:
-            loops.append(follow(pixel, adjacent[0])[:-1])
-    return chains, loops
 
 
 def _join_chains(

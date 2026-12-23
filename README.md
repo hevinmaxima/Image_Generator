@@ -58,6 +58,12 @@ To inspect the image-processing stages for a photo, run the command below. It sa
 uv run python -m tools.inspect_stages "C:\path\to\photo.jpg"
 ```
 
+To inspect the line graph that single-line planning will use, run this command. It prints a summary and saves `exports/graph/<photo name>/graph.png`:
+
+```powershell
+uv run python -m tools.inspect_graph "C:\path\to\photo.jpg"
+```
+
 ## Getting started with Claude
 
 1. Create or open a project folder named `LineArtStudio`.

@@ -109,6 +109,7 @@ The exact typing/signature should be selected during implementation and document
 
 `SingleLineEngine`
 - Graph construction, route planning, connector selection, smoothing, and continuity-specific validation input.
+- Implemented so far: `skeleton_graph.py`, which turns thinned outlines into nodes, edges, and components. It never adds connections that are not in the image.
 
 `MultiLineEngine`
 - Contours, flow lines, shading strokes, and multi-path composition.
