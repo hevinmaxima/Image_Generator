@@ -8,6 +8,7 @@ from dataclasses import asdict
 from typing import Any
 
 from core.models.contour_config import ContourConfig
+from core.models.emphasis_config import NO_EMPHASIS, EmphasisConfig
 from core.models.line_art import (
     CubicSegment,
     GenerationMode,
@@ -33,19 +34,29 @@ def config_to_json(config: ProjectConfig) -> str:
         if isinstance(config.shading, kind):
             shading = {"kind": name, **asdict(config.shading)}
     contours = None if config.contours is None else asdict(config.contours)
-    return json.dumps({"mode": GenerationMode.MULTI_LINE, "contours": contours, "shading": shading})
+    data = {
+        "mode": GenerationMode.MULTI_LINE,
+        "contours": contours,
+        "shading": shading,
+        "emphasis": asdict(config.emphasis),
+    }
+    return json.dumps(data)
 
 
 def config_from_json(text: str) -> ProjectConfig:
     """Raises ValueError, TypeError, or KeyError for invalid data."""
     data = json.loads(text)
     mode = GenerationMode(data.pop("mode"))
+    # Projects from before these settings existed were made without them.
+    emphasis = EmphasisConfig(**data.pop("emphasis", asdict(NO_EMPHASIS)))
     if mode is GenerationMode.SINGLE_LINE:
-        return SingleLineConfig(**{**data, "costs": RouteCosts(**data["costs"])})
+        costs = RouteCosts(**data.pop("costs"))
+        return SingleLineConfig(**data, costs=costs, emphasis=emphasis)
     contours, shading = data["contours"], data["shading"]
     return MultiLineConfig(
         contours=None if contours is None else ContourConfig(**contours),
         shading=None if shading is None else _SHADING[shading.pop("kind")](**shading),
+        emphasis=emphasis,
     )
 
 

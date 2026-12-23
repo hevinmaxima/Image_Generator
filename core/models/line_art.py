@@ -64,6 +64,7 @@ class SingleLineReport:
     omitted_length: float  # detected lines left out as too short
     errors: tuple[str, ...]
     warnings: tuple[str, ...]
+    suppressed_length: float = 0.0  # detected lines left out as texture or background
 
     @property
     def is_single_connected_path(self) -> bool:

@@ -43,7 +43,7 @@ uv sync                  # create .venv and install the locked dependencies
 uv run python main.py    # start the application
 ```
 
-You can open JPG, PNG, WebP, and BMP images, zoom with the mouse wheel or View menu, and drag to pan. Choose a mode: Artistic Multi-Line (contours, flow lines, or hatching) or Single Continuous Line. Adjust the settings and choose Generate. Export saves the drawing as SVG or PNG. Save Project keeps the drawing and settings in a `.lineart` file, which refers to the source image but does not contain it. Logs are written to `%LOCALAPPDATA%\LineArtStudio\logs`.
+You can open JPG, PNG, WebP, and BMP images, zoom with the mouse wheel or View menu, and drag to pan. Choose a mode: Artistic Multi-Line (contours, flow lines, or hatching) or Single Continuous Line. Adjust the settings and choose Generate. In both modes, Texture reduction removes clutter such as fur and foliage, and Subject focus simplifies the background. Export saves the drawing as SVG or PNG. Save Project keeps the drawing and settings in a `.lineart` file, which refers to the source image but does not contain it. Logs are written to `%LOCALAPPDATA%\LineArtStudio\logs`.
 
 Development checks:
 

@@ -100,3 +100,26 @@ These notes are by the AI assistant that wrote the code, from the comparison pic
 6. **Consider AI segmentation** only if steps 1 and 2 are not enough. It would serve step 2 and needs its own evaluation (Prompt 14).
 
 Each change should be compared with this baseline on all six images, and preferably on the user's own photos.
+
+## Update: texture reduction and subject focus
+
+Recommendations 1 and 2 were implemented on 2026-12-23. This table compares the baseline with the new default (both settings at 50). The counts were taken just before a last rule against tangled lines was added, so they can differ slightly from the current version.
+
+| Image | Contour paths | Single-line points | Added connections |
+|---|---|---|---|
+| 1-portrait | 346 to 223 | 1266 to 977 | 10 % to 10 % |
+| 2-animal | 182 to 60 | 294 to 155 | 24 % to 27 % |
+| 3-architecture | 746 to 197 | 5089 to 1079 | 6 % to 14 % |
+| 4-landscape | 488 to 420 | 1518 to 1228 | 19 % to 22 % |
+| 5-object | 312 to 117 | 822 to 406 | 12 % to 12 % |
+| 6-busy-scene | 620 to 338 | 2463 to 1509 | 7 % to 8 % |
+
+The share of connections rises in some images because the lines around them are gone, not because more connections were added.
+
+Visual review by the AI assistant:
+
+- **Better:** the temple stands clear of the foliage; wood grain and fur are mostly gone; the face in the portrait looks calmer and more natural; the subject has stronger lines and shading.
+- **Remaining flaws:** one tangle of roof tiles in the single-line temple; some real detail in cluttered places is lost, such as parts around the motorcycle's handlebars; the line from the portrait's mouth to the collar.
+- **Limit of the importance estimate:** in the portrait, the bright suit is rated above the face.
+
+Speed is not compared, because another program was using the processor during these runs.

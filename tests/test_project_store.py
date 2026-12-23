@@ -14,6 +14,7 @@ from PIL import Image
 from core.engines.generate import generate_line_art
 from core.image.loader import load_image
 from core.models.contour_config import ContourConfig
+from core.models.emphasis_config import NO_EMPHASIS, EmphasisConfig
 from core.models.multi_line_config import MultiLineConfig
 from core.models.project import ExportRecord, Project, ProjectConfig, SourceReference
 from core.models.shading_config import FlowConfig, HatchingConfig
@@ -22,7 +23,7 @@ from core.storage.project_store import ProjectError, open_project, save_project
 from core.storage.serialization import config_from_json, config_to_json
 
 CONFIGS: list[ProjectConfig] = [
-    MultiLineConfig(ContourConfig(detail=33)),
+    MultiLineConfig(ContourConfig(detail=33), emphasis=EmphasisConfig(10, 90)),
     MultiLineConfig(None, FlowConfig(density=70, max_length_percent=5)),
     MultiLineConfig(ContourConfig(), HatchingConfig(angle=120, cross=True)),
     SingleLineConfig(detail=12, min_component_percent=9),
@@ -165,3 +166,19 @@ def test_other_files_are_refused(folder: Path) -> None:
     _change(folder / "a.lineart", "PRAGMA user_version = 99")
     with pytest.raises(ProjectError, match="newer version"):
         open_project(folder / "a.lineart")
+
+
+@pytest.mark.parametrize("config", [CONFIGS[0], CONFIGS[3]])
+def test_projects_from_before_emphasis_settings_still_open(
+    folder: Path, config: ProjectConfig
+) -> None:
+    path = folder / "old.lineart"
+    save_project(replace(_project(folder, config), settings=config), path)
+    remove = "json_remove({0}, '$.emphasis')"
+    columns = ", ".join(
+        f"{name} = {remove.format(name)}" for name in ("settings", "result_settings")
+    )
+    _change(path, f"UPDATE project SET {columns}")
+    _change(path, "PRAGMA user_version = 1")
+    opened = open_project(path)
+    assert opened.settings == opened.result_settings == replace(config, emphasis=NO_EMPHASIS)

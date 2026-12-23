@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 
 from core.models.contour_config import ContourConfig
+from core.models.emphasis_config import EmphasisConfig
 from core.models.shading_config import FlowConfig, HatchingConfig
 
 
@@ -12,6 +13,7 @@ class MultiLineConfig:
 
     contours: ContourConfig | None = field(default_factory=ContourConfig)
     shading: FlowConfig | HatchingConfig | None = None
+    emphasis: EmphasisConfig = EmphasisConfig()
 
     def __post_init__(self) -> None:
         if self.contours is None and self.shading is None:

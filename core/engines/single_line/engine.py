@@ -23,7 +23,7 @@ from core.models.line_art import (
 from core.models.single_line_config import SingleLineConfig
 from core.timing import stage
 
-ENGINE_ID = "single-line/1"  # increase the number when the same settings give different results
+ENGINE_ID = "single-line/2"  # increase the number when the same settings give different results
 
 
 def generate_single_line(document: ImageDocument, config: SingleLineConfig) -> LineArtResult:
@@ -98,6 +98,7 @@ def _measure(
         intersections=count_crossings(visible) + sum(n > 2 for n in meetings.values()),
         joined_components=plan.joined_components,
         omitted_length=plan.omission.length * scale,
+        suppressed_length=plan.suppressed_length * scale,
         errors=tuple(errors),
         warnings=plan.warnings,
     )

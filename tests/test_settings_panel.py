@@ -4,6 +4,7 @@ import pytest
 from pytestqt.qtbot import QtBot
 
 from core.models.contour_config import ContourConfig
+from core.models.emphasis_config import EmphasisConfig
 from core.models.multi_line_config import MultiLineConfig
 from core.models.shading_config import FlowConfig, HatchingConfig
 from core.models.single_line_config import SingleLineConfig
@@ -31,6 +32,8 @@ def test_each_style_starts_with_engine_defaults(
 ) -> None:
     panel.style_box.setCurrentText(style)
     assert panel.config() == MultiLineConfig(ContourConfig(), shading)
+    assert panel.texture_slider.isVisible()
+    assert panel.focus_slider.isVisible()
 
 
 def test_every_visible_control_changes_the_settings(panel: SettingsPanel) -> None:
@@ -81,7 +84,10 @@ def test_single_line_mode_has_its_own_settings(panel: SettingsPanel) -> None:
     assert panel.config() == SingleLineConfig()
     panel.single_detail_slider.setValue(45)
     panel.min_piece_box.setValue(8)
-    assert panel.config() == SingleLineConfig(detail=45, min_component_percent=8)
+    panel.texture_slider.setValue(20)
+    panel.focus_slider.setValue(90)
+    emphasis = EmphasisConfig(texture_reduction=20, subject_focus=90)
+    assert panel.config() == SingleLineConfig(detail=45, min_component_percent=8, emphasis=emphasis)
     for control in (panel.style_box, panel.density_slider, panel.outlines_box, panel.detail_slider):
         assert not control.isVisible()
     panel.mode_box.setCurrentText(Mode.MULTI_LINE)

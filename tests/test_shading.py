@@ -15,6 +15,7 @@ from core.geometry.polyline import Polyline
 from core.geometry.streamlines import place_streamlines
 from core.image.tone import estimate_orientation, measure_darkness
 from core.models.contour_config import ContourConfig
+from core.models.emphasis_config import EmphasisConfig
 from core.models.image_document import ImageDocument
 from core.models.line_art import LineArtResult
 from core.models.multi_line_config import MultiLineConfig
@@ -206,14 +207,14 @@ def test_combined_drawing_has_contours_on_top_of_shading() -> None:
     layers = [path.layer for path in result.paths]
     assert layers == sorted(layers, reverse=True)  # hatching, then contours
     assert set(layers) == {"hatching", "contours"}
-    assert result.engine == "hatching/1+contour/1"
+    assert result.engine == "hatching/2+contour/2"
 
 
 def test_contours_alone_match_the_contour_engine() -> None:
     document = _tone_steps()
-    assert generate_multi_line(document, MultiLineConfig()) == generate_contours(
-        document, ContourConfig()
-    )
+    emphasis = EmphasisConfig(30, 70)
+    combined = generate_multi_line(document, MultiLineConfig(emphasis=emphasis))
+    assert combined == generate_contours(document, ContourConfig(), emphasis)
 
 
 @pytest.mark.parametrize("shading", [FlowConfig(density=100), HatchingConfig(density=100)])

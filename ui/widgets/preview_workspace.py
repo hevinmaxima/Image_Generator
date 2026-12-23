@@ -106,6 +106,7 @@ def _describe(report: SingleLineReport) -> tuple[str, str]:
         f"longest {report.longest_connector:.0f} px",
         f"Separate pieces joined: {report.joined_components}",
         f"Left out as too short: {report.omitted_length:.0f} px",
+        f"Left out as texture or background: {report.suppressed_length:.0f} px",
         f"Crossings and junctions: {report.intersections}",
         *(f"Note: {warning}" for warning in report.warnings),
     ]

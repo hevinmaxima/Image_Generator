@@ -44,7 +44,7 @@ class ConnectorCosts:
     """Rates connectors by length, direction, attachment, and what they cross in the image."""
 
     def __init__(self, costs: RouteCosts, disruption: NDArray[np.float32]) -> None:
-        """`disruption` tells for every pixel from 0 to 1 how much a new line stands out."""
+        """`disruption` tells for every pixel how much a new line stands out."""
         self._costs = costs
         self._disruption = disruption
 

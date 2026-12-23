@@ -26,7 +26,7 @@ from core.storage.serialization import (
 PROJECT_EXTENSION = ".lineart"
 
 _APPLICATION_ID = 0x4C415354  # "LAST"; marks SQLite files that belong to this application
-_VERSION = 1
+_VERSION = 2  # 1: without emphasis settings; still readable
 _MAX_RESULT_BYTES = 500_000_000  # uncompressed; protects against manipulated files
 _SCHEMA = """
 CREATE TABLE project (

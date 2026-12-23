@@ -13,11 +13,11 @@ def generate_multi_line(document: ImageDocument, config: MultiLineConfig) -> Lin
     """Run the selected strategies and combine their layers, with contours on top."""
     results = []
     if isinstance(config.shading, FlowConfig):
-        results.append(generate_flow(document, config.shading))
+        results.append(generate_flow(document, config.shading, config.emphasis))
     elif isinstance(config.shading, HatchingConfig):
-        results.append(generate_hatching(document, config.shading))
+        results.append(generate_hatching(document, config.shading, config.emphasis))
     if config.contours is not None:
-        results.append(generate_contours(document, config.contours))
+        results.append(generate_contours(document, config.contours, config.emphasis))
     return LineArtResult(
         width=document.width,
         height=document.height,

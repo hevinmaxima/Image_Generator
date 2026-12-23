@@ -7,16 +7,19 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QScrollArea,
     QSlider,
     QVBoxLayout,
     QWidget,
 )
 
 from core.models.contour_config import ContourConfig
+from core.models.emphasis_config import EmphasisConfig
 from core.models.multi_line_config import MultiLineConfig
 from core.models.shading_config import FlowConfig, HatchingConfig
 from core.models.single_line_config import SingleLineConfig
@@ -98,11 +101,36 @@ class SettingsPanel(QGroupBox):
             self.min_piece_box,
         )
 
+        emphasis = EmphasisConfig()
+        self.texture_slider = _slider(
+            emphasis.texture_reduction,
+            "Higher values remove more fur, foliage, and similar texture",
+        )
+        self.focus_slider = _slider(
+            emphasis.subject_focus,
+            "Higher values simplify the background and emphasize the likely subject",
+        )
+        self.emphasis_section = _section(
+            *_slider_rows("&Texture reduction", self.texture_slider),
+            *_slider_rows("Subject &focus", self.focus_slider),
+        )
+
         self.generate_button = QPushButton("&Generate")
         self.generate_button.setEnabled(False)
         self.generate_button.clicked.connect(self._request_generation)
 
-        layout = QVBoxLayout(self)
+        # The settings scroll in low windows, while the button always stays visible.
+        content = QWidget()
+        self._scroll_area = QScrollArea()
+        self._scroll_area.setWidgetResizable(True)
+        self._scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        outer = QVBoxLayout(self)
+        outer.addWidget(self._scroll_area)
+        outer.addWidget(self.generate_button)
+
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(0, 0, 4, 0)
         for widget in (
             _label("&Mode", self.mode_box),
             self.mode_box,
@@ -113,10 +141,11 @@ class SettingsPanel(QGroupBox):
             self.outlines_box,
             self.contour_section,
             self.single_line_section,
-            self.generate_button,
+            self.emphasis_section,
         ):
             layout.addWidget(widget)
         layout.addStretch()
+        self._scroll_area.setWidget(content)
 
         self.mode_box.currentIndexChanged.connect(self._update_sections)
         self.style_box.currentIndexChanged.connect(self._update_sections)
@@ -125,10 +154,12 @@ class SettingsPanel(QGroupBox):
 
     def config(self) -> MultiLineConfig | SingleLineConfig:
         """Return the settings currently shown."""
+        emphasis = EmphasisConfig(self.texture_slider.value(), self.focus_slider.value())
         if self._is_single_line:
             return SingleLineConfig(
                 detail=self.single_detail_slider.value(),
                 min_component_percent=self.min_piece_box.value(),
+                emphasis=emphasis,
             )
         shading: FlowConfig | HatchingConfig | None = None
         if self._style is Style.FLOW:
@@ -147,10 +178,12 @@ class SettingsPanel(QGroupBox):
             contours = ContourConfig(
                 detail=self.detail_slider.value(), min_length_percent=self.min_length_box.value()
             )
-        return MultiLineConfig(contours=contours, shading=shading)
+        return MultiLineConfig(contours=contours, shading=shading, emphasis=emphasis)
 
     def set_config(self, config: MultiLineConfig | SingleLineConfig) -> None:
         """Show the given settings."""
+        self.texture_slider.setValue(config.emphasis.texture_reduction)
+        self.focus_slider.setValue(config.emphasis.subject_focus)
         if isinstance(config, SingleLineConfig):
             self.mode_box.setCurrentText(Mode.SINGLE_LINE)
             self.single_detail_slider.setValue(config.detail)

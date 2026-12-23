@@ -115,3 +115,12 @@ Record material technical decisions here. Each entry should include context, dec
 - **Decision:** Store each project in its own SQLite file with the extension `.lineart`: metadata, settings, the drawing as compressed JSON, export history, and a reference to the source image (absolute path, relative path, checksum, and dimensions).
 - **Alternatives:** One central database would make projects hard to copy or back up. A plain JSON file would also work, but the specification asks for SQLite, which adds a file signature, a version number, and room for history.
 - **Consequences:** Projects can be moved together with their image. A missing or changed image is reported. Newer file versions are refused with a clear message; changes to the format need a new version number and a migration.
+
+## ADR-015 — Texture reduction and subject focus
+
+- **Status:** Accepted as a first version
+- **Date:** 2026-12-23
+- **Context:** The baseline benchmark showed that drawings follow contrast instead of importance.
+- **Decision:** Rate each traced line by its edge strength relative to its surroundings (surround suppression), and drop lines that do not stand out. Estimate importance from color difference to the image border, sharpness, and position. Importance changes how strictly texture is removed, which small background lines are kept, contour line width, shading density, and where single-line connectors may run. Both settings are 50 by default, and 0 reproduces the earlier drawings exactly.
+- **Alternatives:** Stronger denoising also blurs real edges. A minimum line length alone removes small features such as eyes. Learned segmentation is left for Prompt 14.
+- **Consequences:** Foliage, fur, and wood grain are strongly reduced in all modes. Coarse patterns with hard edges count as shapes and stay. The importance estimate does not recognize faces or objects. Project files have version 2; version 1 still opens, with both settings at 0.

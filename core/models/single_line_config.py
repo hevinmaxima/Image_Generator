@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from core.models.emphasis_config import EmphasisConfig
+
 
 @dataclass(frozen=True)
 class RouteCosts:
@@ -29,6 +31,7 @@ class SingleLineConfig:
     line_width_percent: float = 0.2
     working_size: int = 1024
     costs: RouteCosts = RouteCosts()
+    emphasis: EmphasisConfig = EmphasisConfig()
 
     def __post_init__(self) -> None:
         if not 0 <= self.detail <= 100:

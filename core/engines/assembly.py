@@ -1,6 +1,7 @@
 """Steps shared by all generation engines."""
 
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 
 from core.geometry.curve_fitting import fit_segments
 from core.geometry.polyline import Polyline
@@ -42,9 +43,10 @@ class PathBuilder:
     def bounds_margin(self) -> float:
         return _BOUNDS_MARGIN * max(self._scale)
 
-    def from_polyline(self, line: Polyline) -> PathData:
+    def from_polyline(self, line: Polyline, width_factor: float = 1.0) -> PathData:
         """Fit lines and curves to dense points."""
-        return self.from_segments(*fit_segments(line, FIT_TOLERANCE), closed=line.closed)
+        path = self.from_segments(*fit_segments(line, FIT_TOLERANCE), closed=line.closed)
+        return replace(path, stroke_width=path.stroke_width * width_factor)
 
     def from_segments(self, start: Point, segments: Iterable[Segment], closed: bool) -> PathData:
         converted: list[Segment] = []

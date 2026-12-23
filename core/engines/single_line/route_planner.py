@@ -6,7 +6,7 @@
 4. Order everything into a single trajectory.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 import numpy as np
@@ -23,8 +23,9 @@ from core.engines.single_line.network import Network, Omission, Points, simplify
 from core.engines.single_line.parity import choose_extra_lines
 from core.engines.single_line.skeleton_graph import SkeletonGraph, build_skeleton_graph
 from core.engines.single_line.trail import order_links
+from core.image.importance import measure_importance
 from core.image.operations import to_grayscale
-from core.image.outlines import detect_outlines
+from core.image.outlines import find_outlines
 from core.image.thinning import thin
 from core.image.tone import measure_edge_strength
 from core.models.normalized_image import NormalizedImage
@@ -68,6 +69,7 @@ class RoutePlan:
     odd_nodes: int  # after joining, and before lines were repeated or gaps bridged
     omission: Omission
     warnings: tuple[str, ...]
+    suppressed_length: float = 0.0  # lines left out before planning, as texture or background
 
     @property
     def points(self) -> Points:
@@ -89,17 +91,22 @@ class RoutePlan:
 
 def plan_image_route(image: NormalizedImage, config: SingleLineConfig) -> RoutePlan:
     """Plan a route along the image's outlines, in working-resolution pixels."""
-    graph = build_skeleton_graph(thin(detect_outlines(image, config.detail)))
+    outlines = find_outlines(image, config.detail, config.emphasis)
+    graph = build_skeleton_graph(thin(outlines.to_mask(image)))
     size = max(image.width, image.height)
     # A connector stands out less where it follows an edge too faint to be drawn itself.
     disruption = 1 - measure_edge_strength(to_grayscale(image), smoothing=2)
-    return plan_route(
+    if config.emphasis.subject_focus:
+        focus = config.emphasis.subject_focus / 100
+        disruption *= 1 + 3 * focus * measure_importance(image)
+    plan = plan_route(
         graph,
         disruption,
         min_component=size * config.min_component_percent / 100,
         min_spur=size * config.min_spur_percent / 100,
         costs=config.costs,
     )
+    return replace(plan, suppressed_length=outlines.omitted_length)
 
 
 def plan_route(
@@ -111,9 +118,9 @@ def plan_route(
 ) -> RoutePlan:
     """Plan a route through the graph.
 
-    `disruption` covers the image and tells from 0 to 1 where a new line would stand out. It can
-    also express subject importance: high values keep connectors away. The same input always
-    gives the same route.
+    `disruption` covers the image and tells where a new line would stand out: 0 where it would
+    not, and about 1 on plain areas. Higher values keep connectors away from important areas.
+    The same input always gives the same route.
     """
     costs = costs or RouteCosts()
     if not graph.edges:

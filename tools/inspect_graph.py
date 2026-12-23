@@ -20,7 +20,7 @@ from core.engines.single_line.skeleton_graph import (
 )
 from core.image.loader import ImageLoadError
 from core.image.normalization import normalize_image
-from core.image.outlines import detect_outlines
+from core.image.outlines import find_outlines
 from core.image.thinning import thin
 from core.models.contour_config import ContourConfig
 from tools.command_line import read_arguments
@@ -104,7 +104,7 @@ def main(arguments: list[str] | None = None) -> int:
         print(error, file=sys.stderr)
         return 1
     image = normalize_image(document, working_size)
-    edges = detect_outlines(image, ContourConfig().detail)
+    edges = find_outlines(image, ContourConfig().detail).to_mask(image)
     start = time.perf_counter()
     skeleton = thin(edges)
     middle = time.perf_counter()
